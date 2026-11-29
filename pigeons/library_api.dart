@@ -1,0 +1,92 @@
+// Pigeon definition for the Android library scanner.
+// Regenerate with:  dart run pigeon --input pigeons/library_api.dart
+import 'package:pigeon/pigeon.dart';
+
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/platform/library_api.g.dart',
+    dartPackageName: 'spindle',
+    kotlinOut: 'android/app/src/main/kotlin/io/github/waasilaasif/spindle/LibraryApi.g.kt',
+    kotlinOptions: KotlinOptions(package: 'io.github.waasilaasif.spindle'),
+  ),
+)
+class StampMsg {
+  StampMsg(this.sourceId, this.dateModifiedMs, this.sizeBytes);
+  String sourceId;
+  int dateModifiedMs;
+  int sizeBytes;
+}
+
+class TrackMsg {
+  TrackMsg({
+    required this.sourceId,
+    required this.uri,
+    required this.folder,
+    required this.fileName,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.albumArtist,
+    required this.albumSourceId,
+    required this.durationMs,
+    required this.sizeBytes,
+    required this.mimeType,
+    required this.dateAddedMs,
+    required this.dateModifiedMs,
+    this.trackNumber,
+    this.discNumber,
+    this.year,
+  });
+  String sourceId;
+  String uri;
+  String folder;
+  String fileName;
+  String title;
+  String artist;
+  String album;
+  String albumArtist;
+  String albumSourceId;
+  int durationMs;
+  int sizeBytes;
+  String mimeType;
+  int dateAddedMs;
+  int dateModifiedMs;
+  int? trackNumber;
+  int? discNumber;
+  int? year;
+}
+
+/// Implemented in Kotlin. All methods run on a background thread.
+@HostApi()
+abstract class LibraryHostApi {
+  /// Build.VERSION.SDK_INT — decides which storage permission to request.
+  int sdkInt();
+
+  /// Cheap pass: id + modified time + size for every audio row.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  List<StampMsg> queryStamps();
+
+  /// Full metadata for the given source ids.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  List<TrackMsg> queryTracks(List<String> sourceIds);
+
+  /// Start/stop listening for MediaStore changes (reported via
+  /// [LibraryFlutterApi.onMediaStoreChanged], debounced).
+  void setChangeListening(bool enabled);
+}
+
+/// Separate API (and so a separate background queue) so artwork requests
+/// never wait behind a library scan.
+@HostApi()
+abstract class ArtworkHostApi {
+  /// Returns a path to a cached, downscaled JPEG of the track's artwork, or
+  /// null if it has none. Cached on disk by album id + size.
+  @TaskQueue(type: TaskQueueType.serialBackgroundThread)
+  String? artworkFor(String trackUri, String albumSourceId, int sizePx);
+}
+
+/// Implemented in Dart, called by Kotlin.
+@FlutterApi()
+abstract class LibraryFlutterApi {
+  void onMediaStoreChanged();
+}

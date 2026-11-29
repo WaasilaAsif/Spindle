@@ -1,0 +1,140 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../data/library/indexer.dart';
+import '../../theme/presets.dart';
+import '../../theme/tokens.dart';
+
+final _minDurationProvider = FutureProvider<int>((ref) async {
+  final v = await ref.watch(databaseProvider).getValue(kMinDurationKey);
+  return int.tryParse(v ?? '') ?? 30000;
+});
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  static const _durations = [0, 15000, 30000, 60000, 120000];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final themeId = ref.watch(themeProvider);
+    final excluded = ref.watch(excludedFoldersProvider).value ?? const [];
+    final minMs = ref.watch(_minDurationProvider).value ?? 30000;
+    final status = ref.watch(scanStatusProvider).value;
+
+    Widget section(String label) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
+      child: Text(label.toUpperCase(), style: text.labelSmall),
+    );
+
+    final themes = <(String, String)>[
+      (Presets.followSystemId, 'Minimal · match system'),
+      for (final p in Presets.all) (p.id, p.name),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        children: [
+          section('Look'),
+          RadioGroup<String>(
+            groupValue: themeId,
+            onChanged: (id) => ref.read(themeProvider.notifier).select(id!),
+            child: Column(
+              children: [
+                for (final (id, name) in themes)
+                  RadioListTile<String>(value: id, title: Text(name)),
+              ],
+            ),
+          ),
+          section('Library'),
+          ListTile(
+            title: const Text('Skip short files'),
+            subtitle: Text(
+              minMs == 0
+                  ? 'Show everything'
+                  : 'Hide audio shorter than ${minMs ~/ 1000} seconds '
+                        '(voice notes, ringtones)',
+            ),
+            trailing: DropdownButton<int>(
+              value: _durations.contains(minMs) ? minMs : 30000,
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final d in _durations)
+                  DropdownMenuItem(
+                    value: d,
+                    child: Text(d == 0 ? 'Off' : '${d ~/ 1000} s'),
+                  ),
+              ],
+              onChanged: (d) async {
+                await ref
+                    .read(databaseProvider)
+                    .setValue(kMinDurationKey, '$d');
+                ref.invalidate(_minDurationProvider);
+                ref.read(indexerProvider).scan();
+              },
+            ),
+          ),
+          if (excluded.isEmpty)
+            ListTile(
+              title: const Text('Hidden folders'),
+              subtitle: const Text(
+                'None. Open a folder in the Folders tab and choose '
+                '"Hide this folder" to hide it.',
+              ),
+            )
+          else ...[
+            const ListTile(title: Text('Hidden folders')),
+            for (final f in excluded)
+              ListTile(
+                contentPadding: const EdgeInsets.only(left: 32, right: 8),
+                leading: Icon(Icons.visibility_off_outlined, color: t.inkFaint),
+                title: Text(f, maxLines: 2, overflow: TextOverflow.ellipsis),
+                trailing: TextButton(
+                  onPressed: () async {
+                    await ref.read(databaseProvider).removeExcludedFolder(f);
+                    ref.read(indexerProvider).scan();
+                  },
+                  child: const Text('Show'),
+                ),
+              ),
+          ],
+          ListTile(
+            title: const Text('Rescan library'),
+            subtitle: Text(_statusText(status)),
+            trailing: status?.running == true
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded),
+            onTap: () => ref.read(indexerProvider).scan(forceAll: true),
+          ),
+          section('About'),
+          const ListTile(
+            title: Text('Spindle'),
+            subtitle: Text(
+              'Free and open source (GPL-3.0). No ads, no tracking, no internet access.',
+            ),
+          ),
+          const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  static String _statusText(ScanStatus? s) {
+    const idle = 'Spindle also rescans automatically when files change.';
+    if (s == null) return idle;
+    if (s.running) return 'Scanning…';
+    if (s.error != null) return 'Last scan failed: ${s.error}';
+    final d = s.lastDiff;
+    if (d == null) return idle;
+    return 'Last scan ${s.lastDurationMs} ms · '
+        '${d.inserts.length} added, ${d.updates.length} updated, '
+        '${d.markMissing.length + d.removeFiltered.length} removed';
+  }
+}
