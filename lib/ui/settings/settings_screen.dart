@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../app/providers.dart';
 import '../../data/library/indexer.dart';
@@ -113,6 +114,16 @@ class SettingsScreen extends ConsumerWidget {
                 : const Icon(Icons.refresh_rounded),
             onTap: () => ref.read(indexerProvider).scan(forceAll: true),
           ),
+          section('Playback'),
+          ListTile(
+            leading: Icon(Icons.battery_saver_outlined, color: t.inkMuted),
+            title: const Text('Keep music playing in the background'),
+            subtitle: const Text(
+              'If music stops when the screen is off, your phone may be '
+              'putting Spindle to sleep. Tap for the one-time fix.',
+            ),
+            onTap: () => _batteryHelp(context),
+          ),
           section('About'),
           const ListTile(
             title: Text('Spindle'),
@@ -121,6 +132,37 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  static void _batteryHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stop the phone from pausing Spindle'),
+        content: const Text(
+          'Samsung, Xiaomi and some other phones close background apps to save '
+          'battery, which can cut your music off.\n\n'
+          'Samsung: App info → Battery → choose "Unrestricted".\n'
+          'Also check Settings → Battery → Background usage limits, and make sure '
+          'Spindle is not under "Sleeping apps" or "Deep sleeping apps".\n\n'
+          'Xiaomi: App info → Battery saver → "No restrictions", and enable '
+          'Autostart.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              openAppSettings();
+            },
+            child: const Text('Open app info'),
+          ),
         ],
       ),
     );

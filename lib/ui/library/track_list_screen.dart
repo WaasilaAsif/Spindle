@@ -8,7 +8,7 @@ import '../../theme/tokens.dart';
 import '../common/format.dart';
 import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
-import 'library_screen.dart' show notYet;
+import 'track_actions.dart';
 import 'track_tile.dart';
 
 enum _Kind { album, artist, folder }
@@ -131,7 +131,8 @@ class TrackListScreen extends ConsumerWidget {
                 track: list[i],
                 showArt: !isAlbum,
                 leadingNumber: list[i].trackNumber ?? i + 1,
-                onTap: () => notYet(context),
+                onTap: () => playFrom(ref, list, i),
+                onLongPress: () => showTrackActions(context, ref, list[i]),
               ),
               childCount: list.length,
             ),

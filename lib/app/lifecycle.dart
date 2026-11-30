@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/library_api.g.dart';
+import '../player/player_providers.dart';
 import 'permissions.dart';
 import 'providers.dart';
 
@@ -64,8 +65,12 @@ class _LibraryLifecycleState extends ConsumerState<LibraryLifecycle>
       ref.read(libraryApiProvider).setChangeListening(granted);
     }
     if (granted) {
-      // Let the cached library paint first, then scan in the background.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
+      // Let the cached library paint first, then scan and bring the audio
+      // service up (restoring the last queue, paused) in the background.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scan();
+        ref.read(playerControllerProvider).restoreLastSession();
+      });
     }
   }
 

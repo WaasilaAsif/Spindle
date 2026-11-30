@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/presets.dart';
+import '../ui/player/mini_player.dart';
 import '../theme/theme_builder.dart';
 import 'lifecycle.dart';
 import 'providers.dart';
@@ -29,6 +30,7 @@ class SpindleApp extends ConsumerWidget {
         themeAnimationDuration: light.motionMedium,
         themeAnimationCurve: light.curve,
         routerConfig: appRouter,
+        builder: (context, child) => PlayerShell(child: child!),
       ),
     );
   }

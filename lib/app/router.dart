@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../ui/library/library_screen.dart';
 import '../ui/library/track_list_screen.dart';
+import '../ui/player/now_playing_screen.dart';
 import '../ui/settings/settings_screen.dart';
 
 /// Routes use query parameters for ids because album/artist keys contain
@@ -27,6 +29,11 @@ final appRouter = GoRouter(
       path: '/folder',
       builder: (_, s) =>
           TrackListScreen.folder(path: s.uri.queryParameters['path']!),
+    ),
+    GoRoute(
+      path: '/player',
+      pageBuilder: (_, _) =>
+          const MaterialPage(fullscreenDialog: true, child: NowPlayingScreen()),
     ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
   ],

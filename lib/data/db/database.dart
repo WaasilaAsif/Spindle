@@ -187,6 +187,20 @@ class AppDatabase extends _$AppDatabase {
             ]))
           .watch();
 
+  /// Present (not missing) tracks with the given ids, in no particular order.
+  Future<List<Track>> tracksByIds(List<String> ids) async {
+    final out = <Track>[];
+    for (var i = 0; i < ids.length; i += 500) {
+      final chunk = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+      out.addAll(
+        await (select(
+          tracks,
+        )..where((t) => t.id.isIn(chunk) & t.missing.equals(false))).get(),
+      );
+    }
+    return out;
+  }
+
   Future<int> visibleTrackCount() async {
     final c = tracks.id.count();
     final q = selectOnly(tracks)

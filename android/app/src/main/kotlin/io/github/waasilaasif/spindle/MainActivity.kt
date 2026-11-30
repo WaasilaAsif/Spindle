@@ -1,9 +1,11 @@
 package io.github.waasilaasif.spindle
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 
-class MainActivity : FlutterActivity() {
+// AudioServiceActivity shares one FlutterEngine between the UI and the
+// playback service, so music keeps playing after the activity is gone.
+class MainActivity : AudioServiceActivity() {
     private var scanner: MediaStoreScanner? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

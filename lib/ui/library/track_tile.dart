@@ -13,12 +13,14 @@ class TrackTile extends StatelessWidget {
     super.key,
     required this.track,
     this.onTap,
+    this.onLongPress,
     this.showArt = true,
     this.leadingNumber,
   });
 
   final Track track;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final bool showArt;
   final int? leadingNumber;
 
@@ -30,6 +32,7 @@ class TrackTile extends StatelessWidget {
     final subtitle = track.album.isEmpty ? artist : '$artist · ${track.album}';
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(

@@ -11,18 +11,8 @@ import '../common/format.dart';
 import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
 import 'permission_gate.dart';
+import 'track_actions.dart';
 import 'track_tile.dart';
-
-void notYet(BuildContext context) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      const SnackBar(
-        content: Text('Playback arrives in the next milestone (M2).'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-}
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -184,8 +174,11 @@ class _SongsView extends ConsumerWidget {
           itemExtent: t.rowHeight,
           itemCount: songs.length,
           padding: EdgeInsets.only(bottom: bottomInset(context)),
-          itemBuilder: (context, i) =>
-              TrackTile(track: songs[i], onTap: () => notYet(context)),
+          itemBuilder: (context, i) => TrackTile(
+            track: songs[i],
+            onTap: () => playFrom(ref, songs, i),
+            onLongPress: () => showTrackActions(context, ref, songs[i]),
+          ),
         ),
       ),
     );
