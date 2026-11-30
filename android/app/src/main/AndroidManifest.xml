@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 13+: read audio files only (no photos/videos). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Android 8-12 equivalent. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <!-- Deliberately absent: INTERNET, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_VIDEO. -->
     <application
-        android:label="spindle"
+        android:label="Spindle"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

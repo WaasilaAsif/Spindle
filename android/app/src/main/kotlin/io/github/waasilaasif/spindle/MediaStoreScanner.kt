@@ -10,6 +10,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Reads the device audio library from MediaStore. Files are never copied:
@@ -140,7 +145,12 @@ class MediaStoreScanner(
     // --- change notifications -------------------------------------------------
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val notifyRunnable = Runnable { flutterApi.onMediaStoreChanged { } }
+    // Pigeon's Dart callbacks are suspend functions; they're called from this
+    // main-thread scope, which dispose() cancels with the Flutter engine.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val notifyRunnable = Runnable {
+        scope.launch { runCatching { flutterApi.onMediaStoreChanged() } }
+    }
     private var observer: ContentObserver? = null
 
     override fun setChangeListening(enabled: Boolean) {
@@ -155,6 +165,12 @@ class MediaStoreScanner(
                 mainHandler.postDelayed(notifyRunnable, DEBOUNCE_MS)
             }
         }.also { resolver.registerContentObserver(collection, true, it) }
+    }
+
+    fun dispose() {
+        setChangeListening(false)
+        mainHandler.removeCallbacks(notifyRunnable)
+        scope.cancel()
     }
 
     companion object {

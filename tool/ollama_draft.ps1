@@ -6,7 +6,8 @@ param(
   [Parameter(Mandatory)] [string]$OutFile,
   [string]$Model = 'qwen2.5-coder:14b'
 )
-$prompt = Get-Content -Raw -Encoding utf8 $PromptFile
+$prompt = [IO.File]::ReadAllText((Resolve-Path $PromptFile), [Text.Encoding]::UTF8)
+$ErrorActionPreference = 'Stop'
 $body = @{ model = $Model; prompt = $prompt; stream = $false; options = @{ temperature = 0.2 } } | ConvertTo-Json -Depth 4
 $res = Invoke-RestMethod -Uri http://127.0.0.1:11434/api/generate -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json' -TimeoutSec 900
 $res.response | Out-File -Encoding utf8 $OutFile
