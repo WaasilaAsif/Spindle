@@ -17,7 +17,7 @@ import 'track_tile.dart';
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
 
-  static const _tabs = ['Songs', 'Albums', 'Artists', 'Folders'];
+  static const _tabs = ['Songs', 'Albums', 'Artists', 'Genres', 'Folders'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,6 +58,7 @@ class LibraryScreen extends ConsumerWidget {
                       _SongsView(),
                       _AlbumsView(),
                       _ArtistsView(),
+                      _GenresView(),
                       _FoldersView(),
                     ],
                   ),
@@ -224,6 +225,7 @@ class _AlbumsView extends ConsumerWidget {
                       ArtThumb(
                         trackUri: a.artTrackUri,
                         albumSourceId: a.albumSourceId,
+                        overridePath: a.artOverride,
                         size: cell,
                         label: title,
                       ),
@@ -331,6 +333,50 @@ class _FoldersView extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+class _GenresView extends ConsumerWidget {
+  const _GenresView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final genres = ref.watch(genresProvider).value;
+    if (genres == null) return const SizedBox.shrink();
+    if (genres.isEmpty) {
+      return const _Empty(
+        message:
+            'No genres yet.\nLong-press a song → Edit info to add genres or '
+            'your own tags like "Gym".',
+      );
+    }
+    final entries = genres.entries.toList();
+    return ListView.builder(
+      key: const PageStorageKey('genres'),
+      itemExtent: 64,
+      itemCount: entries.length,
+      padding: EdgeInsets.only(bottom: bottomInset(context)),
+      itemBuilder: (context, i) {
+        final e = entries[i];
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          leading: Icon(Icons.sell_outlined, color: t.accent),
+          title: Text(
+            e.key,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleMedium?.copyWith(fontSize: 15.5),
+          ),
+          subtitle: Text(
+            plural(e.value.length, 'song'),
+            style: text.bodyMedium?.copyWith(fontSize: 13),
+          ),
+          onTap: () => context.push(genreRoute(e.key)),
+        );
+      },
     );
   }
 }

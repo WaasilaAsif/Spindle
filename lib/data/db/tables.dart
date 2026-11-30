@@ -33,6 +33,12 @@ class Tracks extends Table {
   IntColumn get year => integer().nullable()();
   TextColumn get fingerprint => text()();
 
+  /// Comma-separated genres (doubles as the user's own tags).
+  TextColumn get genre => text().withDefault(const Constant(''))();
+
+  /// Path of a user-chosen cover image (TrackEdits.artPath), else null.
+  TextColumn get artOverride => text().nullable()();
+
   /// File vanished; row kept so playlists/stats re-link if it reappears.
   BoolColumn get missing => boolean().withDefault(const Constant(false))();
   IntColumn get updatedAtMs => integer()();
@@ -101,4 +107,34 @@ class PlayStats extends Table {
 
   @override
   Set<Column> get primaryKey => {trackId};
+}
+
+/// The user's metadata edits. Stored separately from [Tracks] so a rescan
+/// re-applies them and "reset" can restore the file's own tags. Null = not
+/// overridden. Files on disk are never modified.
+@DataClassName('TrackEditRow') // domain already has TrackEdit
+class TrackEdits extends Table {
+  TextColumn get trackId => text()();
+  TextColumn get title => text().nullable()();
+  TextColumn get artist => text().nullable()();
+  TextColumn get album => text().nullable()();
+  TextColumn get albumArtist => text().nullable()();
+  TextColumn get genre => text().nullable()();
+  TextColumn get artPath => text().nullable()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {trackId};
+}
+
+/// One row per listening session of a track (for Rewind). Local only.
+@TableIndex(name: 'idx_events_started', columns: {#startedAtMs})
+class PlayEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get trackId => text()();
+  IntColumn get startedAtMs => integer()();
+  IntColumn get listenedMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

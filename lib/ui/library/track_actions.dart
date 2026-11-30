@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/collection_providers.dart';
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../data/db/collections.dart';
 import '../../data/db/database.dart';
 import '../../player/player_providers.dart';
@@ -57,6 +59,14 @@ void showTrackActions(
                 onTap: () {
                   Navigator.pop(sheet);
                   db.toggleFavorite(track.id);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Edit info'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  context.push(editRoute([track.id]));
                 },
               ),
               ListTile(

@@ -184,6 +184,7 @@ class TrackMsg {
     this.trackNumber,
     this.discNumber,
     this.year,
+    required this.genre,
   });
 
   String sourceId;
@@ -220,6 +221,8 @@ class TrackMsg {
 
   int? year;
 
+  String genre;
+
   List<Object?> _toList() {
     return <Object?>[
       sourceId,
@@ -239,6 +242,7 @@ class TrackMsg {
       trackNumber,
       discNumber,
       year,
+      genre,
     ];
   }
 
@@ -266,6 +270,7 @@ class TrackMsg {
       trackNumber: result[14] as int?,
       discNumber: result[15] as int?,
       year: result[16] as int?,
+      genre: result[17]! as String,
     );
   }
 
@@ -294,7 +299,8 @@ class TrackMsg {
         _deepEquals(dateModifiedMs, other.dateModifiedMs) &&
         _deepEquals(trackNumber, other.trackNumber) &&
         _deepEquals(discNumber, other.discNumber) &&
-        _deepEquals(year, other.year);
+        _deepEquals(year, other.year) &&
+        _deepEquals(genre, other.genre);
   }
 
   @override
@@ -303,7 +309,7 @@ class TrackMsg {
 
   @override
   String toString() {
-    return 'TrackMsg(sourceId: $sourceId, uri: $uri, folder: $folder, fileName: $fileName, title: $title, artist: $artist, album: $album, albumArtist: $albumArtist, albumSourceId: $albumSourceId, durationMs: $durationMs, sizeBytes: $sizeBytes, mimeType: $mimeType, dateAddedMs: $dateAddedMs, dateModifiedMs: $dateModifiedMs, trackNumber: $trackNumber, discNumber: $discNumber, year: $year)';
+    return 'TrackMsg(sourceId: $sourceId, uri: $uri, folder: $folder, fileName: $fileName, title: $title, artist: $artist, album: $album, albumArtist: $albumArtist, albumSourceId: $albumSourceId, durationMs: $durationMs, sizeBytes: $sizeBytes, mimeType: $mimeType, dateAddedMs: $dateAddedMs, dateModifiedMs: $dateModifiedMs, trackNumber: $trackNumber, discNumber: $discNumber, year: $year, genre: $genre)';
   }
 }
 

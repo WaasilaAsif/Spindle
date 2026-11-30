@@ -38,6 +38,7 @@ class ArtThumb extends ConsumerStatefulWidget {
     required this.size,
     required this.label,
     this.radius,
+    this.overridePath,
   });
 
   final String trackUri;
@@ -45,6 +46,9 @@ class ArtThumb extends ConsumerStatefulWidget {
   final double size;
   final String label;
   final double? radius;
+
+  /// User-chosen cover (Edit info → Cover); wins over embedded art.
+  final String? overridePath;
 
   @override
   ConsumerState<ArtThumb> createState() => _ArtThumbState();
@@ -63,7 +67,9 @@ class _ArtThumbState extends ConsumerState<ArtThumb> {
   @override
   void didUpdateWidget(ArtThumb old) {
     super.didUpdateWidget(old);
-    if (old.albumSourceId != widget.albumSourceId || old.size != widget.size) {
+    if (old.albumSourceId != widget.albumSourceId ||
+        old.size != widget.size ||
+        old.overridePath != widget.overridePath) {
       _resolve();
     }
   }
@@ -72,6 +78,10 @@ class _ArtThumbState extends ConsumerState<ArtThumb> {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final want = widget.size * dpr;
     _px = want <= 160 ? 160 : 600;
+    if (widget.overridePath != null) {
+      _future = Future.value(widget.overridePath);
+      return;
+    }
     _future = _cache.get(
       ref.read(artworkApiProvider),
       widget.trackUri,

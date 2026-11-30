@@ -22,6 +22,7 @@ class TrackInfo {
     this.trackNumber,
     this.discNumber,
     this.year,
+    this.genre = '',
   });
 
   final String sourceId;
@@ -41,6 +42,7 @@ class TrackInfo {
   final int? trackNumber;
   final int? discNumber;
   final int? year;
+  final String genre;
 
   /// Identity that survives a file move: same tags, same length, same size.
   /// Duration is rounded to whole seconds because some scanners differ by a
@@ -58,3 +60,70 @@ class TrackStamp {
   final int dateModifiedMs;
   final int sizeBytes;
 }
+
+/// User overrides; null means "keep the file's value".
+class TrackEdit {
+  const TrackEdit({
+    this.title,
+    this.artist,
+    this.album,
+    this.albumArtist,
+    this.genre,
+    this.artPath,
+  });
+  final String? title;
+  final String? artist;
+  final String? album;
+  final String? albumArtist;
+  final String? genre;
+  final String? artPath;
+
+  bool get isEmpty =>
+      title == null &&
+      artist == null &&
+      album == null &&
+      albumArtist == null &&
+      genre == null &&
+      artPath == null;
+}
+
+/// The values Spindle shows: file tags with the user's edits on top.
+/// (Fingerprints stay based on the raw file so move detection still works.)
+TrackInfo applyEdit(TrackInfo t, TrackEdit? e) {
+  if (e == null || e.isEmpty) return t;
+  return TrackInfo(
+    sourceId: t.sourceId,
+    uri: t.uri,
+    folder: t.folder,
+    fileName: t.fileName,
+    title: e.title ?? t.title,
+    artist: e.artist ?? t.artist,
+    album: e.album ?? t.album,
+    albumArtist: e.albumArtist ?? t.albumArtist,
+    albumSourceId: t.albumSourceId,
+    durationMs: t.durationMs,
+    sizeBytes: t.sizeBytes,
+    mimeType: t.mimeType,
+    dateAddedMs: t.dateAddedMs,
+    dateModifiedMs: t.dateModifiedMs,
+    trackNumber: t.trackNumber,
+    discNumber: t.discNumber,
+    year: t.year,
+    genre: e.genre ?? t.genre,
+  );
+}
+
+/// "Pop; Gym / rainy day" → [Pop, Gym, rainy day]. Case-insensitive de-dupe,
+/// first spelling wins. Separators: , ; / |
+List<String> splitGenres(String raw) {
+  final seen = <String>{};
+  final out = <String>[];
+  for (final part in raw.split(RegExp(r'[,;/|]'))) {
+    final g = part.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (g.isEmpty || !seen.add(g.toLowerCase())) continue;
+    out.add(g);
+  }
+  return out;
+}
+
+String joinGenres(Iterable<String> genres) => genres.join(', ');

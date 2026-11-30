@@ -225,6 +225,27 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _genreMeta = const VerificationMeta('genre');
+  @override
+  late final GeneratedColumn<String> genre = GeneratedColumn<String>(
+    'genre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _artOverrideMeta = const VerificationMeta(
+    'artOverride',
+  );
+  @override
+  late final GeneratedColumn<String> artOverride = GeneratedColumn<String>(
+    'art_override',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _missingMeta = const VerificationMeta(
     'missing',
   );
@@ -274,6 +295,8 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
     discNumber,
     year,
     fingerprint,
+    genre,
+    artOverride,
     missing,
     updatedAtMs,
   ];
@@ -466,6 +489,21 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
     } else if (isInserting) {
       context.missing(_fingerprintMeta);
     }
+    if (data.containsKey('genre')) {
+      context.handle(
+        _genreMeta,
+        genre.isAcceptableOrUnknown(data['genre']!, _genreMeta),
+      );
+    }
+    if (data.containsKey('art_override')) {
+      context.handle(
+        _artOverrideMeta,
+        artOverride.isAcceptableOrUnknown(
+          data['art_override']!,
+          _artOverrideMeta,
+        ),
+      );
+    }
     if (data.containsKey('missing')) {
       context.handle(
         _missingMeta,
@@ -576,6 +614,14 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, Track> {
         DriftSqlType.string,
         data['${effectivePrefix}fingerprint'],
       )!,
+      genre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genre'],
+      )!,
+      artOverride: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}art_override'],
+      ),
       missing: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}missing'],
@@ -618,6 +664,12 @@ class Track extends DataClass implements Insertable<Track> {
   final int? year;
   final String fingerprint;
 
+  /// Comma-separated genres (doubles as the user's own tags).
+  final String genre;
+
+  /// Path of a user-chosen cover image (TrackEdits.artPath), else null.
+  final String? artOverride;
+
   /// File vanished; row kept so playlists/stats re-link if it reappears.
   final bool missing;
   final int updatedAtMs;
@@ -643,6 +695,8 @@ class Track extends DataClass implements Insertable<Track> {
     this.discNumber,
     this.year,
     required this.fingerprint,
+    required this.genre,
+    this.artOverride,
     required this.missing,
     required this.updatedAtMs,
   });
@@ -676,6 +730,10 @@ class Track extends DataClass implements Insertable<Track> {
       map['year'] = Variable<int>(year);
     }
     map['fingerprint'] = Variable<String>(fingerprint);
+    map['genre'] = Variable<String>(genre);
+    if (!nullToAbsent || artOverride != null) {
+      map['art_override'] = Variable<String>(artOverride);
+    }
     map['missing'] = Variable<bool>(missing);
     map['updated_at_ms'] = Variable<int>(updatedAtMs);
     return map;
@@ -708,6 +766,10 @@ class Track extends DataClass implements Insertable<Track> {
           : Value(discNumber),
       year: year == null && nullToAbsent ? const Value.absent() : Value(year),
       fingerprint: Value(fingerprint),
+      genre: Value(genre),
+      artOverride: artOverride == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artOverride),
       missing: Value(missing),
       updatedAtMs: Value(updatedAtMs),
     );
@@ -740,6 +802,8 @@ class Track extends DataClass implements Insertable<Track> {
       discNumber: serializer.fromJson<int?>(json['discNumber']),
       year: serializer.fromJson<int?>(json['year']),
       fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      genre: serializer.fromJson<String>(json['genre']),
+      artOverride: serializer.fromJson<String?>(json['artOverride']),
       missing: serializer.fromJson<bool>(json['missing']),
       updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
     );
@@ -769,6 +833,8 @@ class Track extends DataClass implements Insertable<Track> {
       'discNumber': serializer.toJson<int?>(discNumber),
       'year': serializer.toJson<int?>(year),
       'fingerprint': serializer.toJson<String>(fingerprint),
+      'genre': serializer.toJson<String>(genre),
+      'artOverride': serializer.toJson<String?>(artOverride),
       'missing': serializer.toJson<bool>(missing),
       'updatedAtMs': serializer.toJson<int>(updatedAtMs),
     };
@@ -796,6 +862,8 @@ class Track extends DataClass implements Insertable<Track> {
     Value<int?> discNumber = const Value.absent(),
     Value<int?> year = const Value.absent(),
     String? fingerprint,
+    String? genre,
+    Value<String?> artOverride = const Value.absent(),
     bool? missing,
     int? updatedAtMs,
   }) => Track(
@@ -820,6 +888,8 @@ class Track extends DataClass implements Insertable<Track> {
     discNumber: discNumber.present ? discNumber.value : this.discNumber,
     year: year.present ? year.value : this.year,
     fingerprint: fingerprint ?? this.fingerprint,
+    genre: genre ?? this.genre,
+    artOverride: artOverride.present ? artOverride.value : this.artOverride,
     missing: missing ?? this.missing,
     updatedAtMs: updatedAtMs ?? this.updatedAtMs,
   );
@@ -862,6 +932,10 @@ class Track extends DataClass implements Insertable<Track> {
       fingerprint: data.fingerprint.present
           ? data.fingerprint.value
           : this.fingerprint,
+      genre: data.genre.present ? data.genre.value : this.genre,
+      artOverride: data.artOverride.present
+          ? data.artOverride.value
+          : this.artOverride,
       missing: data.missing.present ? data.missing.value : this.missing,
       updatedAtMs: data.updatedAtMs.present
           ? data.updatedAtMs.value
@@ -893,6 +967,8 @@ class Track extends DataClass implements Insertable<Track> {
           ..write('discNumber: $discNumber, ')
           ..write('year: $year, ')
           ..write('fingerprint: $fingerprint, ')
+          ..write('genre: $genre, ')
+          ..write('artOverride: $artOverride, ')
           ..write('missing: $missing, ')
           ..write('updatedAtMs: $updatedAtMs')
           ..write(')'))
@@ -922,6 +998,8 @@ class Track extends DataClass implements Insertable<Track> {
     discNumber,
     year,
     fingerprint,
+    genre,
+    artOverride,
     missing,
     updatedAtMs,
   ]);
@@ -950,6 +1028,8 @@ class Track extends DataClass implements Insertable<Track> {
           other.discNumber == this.discNumber &&
           other.year == this.year &&
           other.fingerprint == this.fingerprint &&
+          other.genre == this.genre &&
+          other.artOverride == this.artOverride &&
           other.missing == this.missing &&
           other.updatedAtMs == this.updatedAtMs);
 }
@@ -976,6 +1056,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
   final Value<int?> discNumber;
   final Value<int?> year;
   final Value<String> fingerprint;
+  final Value<String> genre;
+  final Value<String?> artOverride;
   final Value<bool> missing;
   final Value<int> updatedAtMs;
   final Value<int> rowid;
@@ -1001,6 +1083,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     this.discNumber = const Value.absent(),
     this.year = const Value.absent(),
     this.fingerprint = const Value.absent(),
+    this.genre = const Value.absent(),
+    this.artOverride = const Value.absent(),
     this.missing = const Value.absent(),
     this.updatedAtMs = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1027,6 +1111,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     this.discNumber = const Value.absent(),
     this.year = const Value.absent(),
     required String fingerprint,
+    this.genre = const Value.absent(),
+    this.artOverride = const Value.absent(),
     this.missing = const Value.absent(),
     required int updatedAtMs,
     this.rowid = const Value.absent(),
@@ -1071,6 +1157,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     Expression<int>? discNumber,
     Expression<int>? year,
     Expression<String>? fingerprint,
+    Expression<String>? genre,
+    Expression<String>? artOverride,
     Expression<bool>? missing,
     Expression<int>? updatedAtMs,
     Expression<int>? rowid,
@@ -1097,6 +1185,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
       if (discNumber != null) 'disc_number': discNumber,
       if (year != null) 'year': year,
       if (fingerprint != null) 'fingerprint': fingerprint,
+      if (genre != null) 'genre': genre,
+      if (artOverride != null) 'art_override': artOverride,
       if (missing != null) 'missing': missing,
       if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
       if (rowid != null) 'rowid': rowid,
@@ -1125,6 +1215,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
     Value<int?>? discNumber,
     Value<int?>? year,
     Value<String>? fingerprint,
+    Value<String>? genre,
+    Value<String?>? artOverride,
     Value<bool>? missing,
     Value<int>? updatedAtMs,
     Value<int>? rowid,
@@ -1151,6 +1243,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
       discNumber: discNumber ?? this.discNumber,
       year: year ?? this.year,
       fingerprint: fingerprint ?? this.fingerprint,
+      genre: genre ?? this.genre,
+      artOverride: artOverride ?? this.artOverride,
       missing: missing ?? this.missing,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
       rowid: rowid ?? this.rowid,
@@ -1223,6 +1317,12 @@ class TracksCompanion extends UpdateCompanion<Track> {
     if (fingerprint.present) {
       map['fingerprint'] = Variable<String>(fingerprint.value);
     }
+    if (genre.present) {
+      map['genre'] = Variable<String>(genre.value);
+    }
+    if (artOverride.present) {
+      map['art_override'] = Variable<String>(artOverride.value);
+    }
     if (missing.present) {
       map['missing'] = Variable<bool>(missing.value);
     }
@@ -1259,6 +1359,8 @@ class TracksCompanion extends UpdateCompanion<Track> {
           ..write('discNumber: $discNumber, ')
           ..write('year: $year, ')
           ..write('fingerprint: $fingerprint, ')
+          ..write('genre: $genre, ')
+          ..write('artOverride: $artOverride, ')
           ..write('missing: $missing, ')
           ..write('updatedAtMs: $updatedAtMs, ')
           ..write('rowid: $rowid')
@@ -2924,6 +3026,848 @@ class PlayStatsCompanion extends UpdateCompanion<PlayStat> {
   }
 }
 
+class $TrackEditsTable extends TrackEdits
+    with TableInfo<$TrackEditsTable, TrackEditRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrackEditsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _trackIdMeta = const VerificationMeta(
+    'trackId',
+  );
+  @override
+  late final GeneratedColumn<String> trackId = GeneratedColumn<String>(
+    'track_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artistMeta = const VerificationMeta('artist');
+  @override
+  late final GeneratedColumn<String> artist = GeneratedColumn<String>(
+    'artist',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _albumMeta = const VerificationMeta('album');
+  @override
+  late final GeneratedColumn<String> album = GeneratedColumn<String>(
+    'album',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _albumArtistMeta = const VerificationMeta(
+    'albumArtist',
+  );
+  @override
+  late final GeneratedColumn<String> albumArtist = GeneratedColumn<String>(
+    'album_artist',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _genreMeta = const VerificationMeta('genre');
+  @override
+  late final GeneratedColumn<String> genre = GeneratedColumn<String>(
+    'genre',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _artPathMeta = const VerificationMeta(
+    'artPath',
+  );
+  @override
+  late final GeneratedColumn<String> artPath = GeneratedColumn<String>(
+    'art_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    trackId,
+    title,
+    artist,
+    album,
+    albumArtist,
+    genre,
+    artPath,
+    updatedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'track_edits';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrackEditRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('track_id')) {
+      context.handle(
+        _trackIdMeta,
+        trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trackIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('artist')) {
+      context.handle(
+        _artistMeta,
+        artist.isAcceptableOrUnknown(data['artist']!, _artistMeta),
+      );
+    }
+    if (data.containsKey('album')) {
+      context.handle(
+        _albumMeta,
+        album.isAcceptableOrUnknown(data['album']!, _albumMeta),
+      );
+    }
+    if (data.containsKey('album_artist')) {
+      context.handle(
+        _albumArtistMeta,
+        albumArtist.isAcceptableOrUnknown(
+          data['album_artist']!,
+          _albumArtistMeta,
+        ),
+      );
+    }
+    if (data.containsKey('genre')) {
+      context.handle(
+        _genreMeta,
+        genre.isAcceptableOrUnknown(data['genre']!, _genreMeta),
+      );
+    }
+    if (data.containsKey('art_path')) {
+      context.handle(
+        _artPathMeta,
+        artPath.isAcceptableOrUnknown(data['art_path']!, _artPathMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {trackId};
+  @override
+  TrackEditRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrackEditRow(
+      trackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      artist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artist'],
+      ),
+      album: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album'],
+      ),
+      albumArtist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album_artist'],
+      ),
+      genre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genre'],
+      ),
+      artPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}art_path'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $TrackEditsTable createAlias(String alias) {
+    return $TrackEditsTable(attachedDatabase, alias);
+  }
+}
+
+class TrackEditRow extends DataClass implements Insertable<TrackEditRow> {
+  final String trackId;
+  final String? title;
+  final String? artist;
+  final String? album;
+  final String? albumArtist;
+  final String? genre;
+  final String? artPath;
+  final int updatedAtMs;
+  const TrackEditRow({
+    required this.trackId,
+    this.title,
+    this.artist,
+    this.album,
+    this.albumArtist,
+    this.genre,
+    this.artPath,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['track_id'] = Variable<String>(trackId);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || artist != null) {
+      map['artist'] = Variable<String>(artist);
+    }
+    if (!nullToAbsent || album != null) {
+      map['album'] = Variable<String>(album);
+    }
+    if (!nullToAbsent || albumArtist != null) {
+      map['album_artist'] = Variable<String>(albumArtist);
+    }
+    if (!nullToAbsent || genre != null) {
+      map['genre'] = Variable<String>(genre);
+    }
+    if (!nullToAbsent || artPath != null) {
+      map['art_path'] = Variable<String>(artPath);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  TrackEditsCompanion toCompanion(bool nullToAbsent) {
+    return TrackEditsCompanion(
+      trackId: Value(trackId),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      artist: artist == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artist),
+      album: album == null && nullToAbsent
+          ? const Value.absent()
+          : Value(album),
+      albumArtist: albumArtist == null && nullToAbsent
+          ? const Value.absent()
+          : Value(albumArtist),
+      genre: genre == null && nullToAbsent
+          ? const Value.absent()
+          : Value(genre),
+      artPath: artPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artPath),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory TrackEditRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrackEditRow(
+      trackId: serializer.fromJson<String>(json['trackId']),
+      title: serializer.fromJson<String?>(json['title']),
+      artist: serializer.fromJson<String?>(json['artist']),
+      album: serializer.fromJson<String?>(json['album']),
+      albumArtist: serializer.fromJson<String?>(json['albumArtist']),
+      genre: serializer.fromJson<String?>(json['genre']),
+      artPath: serializer.fromJson<String?>(json['artPath']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'trackId': serializer.toJson<String>(trackId),
+      'title': serializer.toJson<String?>(title),
+      'artist': serializer.toJson<String?>(artist),
+      'album': serializer.toJson<String?>(album),
+      'albumArtist': serializer.toJson<String?>(albumArtist),
+      'genre': serializer.toJson<String?>(genre),
+      'artPath': serializer.toJson<String?>(artPath),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  TrackEditRow copyWith({
+    String? trackId,
+    Value<String?> title = const Value.absent(),
+    Value<String?> artist = const Value.absent(),
+    Value<String?> album = const Value.absent(),
+    Value<String?> albumArtist = const Value.absent(),
+    Value<String?> genre = const Value.absent(),
+    Value<String?> artPath = const Value.absent(),
+    int? updatedAtMs,
+  }) => TrackEditRow(
+    trackId: trackId ?? this.trackId,
+    title: title.present ? title.value : this.title,
+    artist: artist.present ? artist.value : this.artist,
+    album: album.present ? album.value : this.album,
+    albumArtist: albumArtist.present ? albumArtist.value : this.albumArtist,
+    genre: genre.present ? genre.value : this.genre,
+    artPath: artPath.present ? artPath.value : this.artPath,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  TrackEditRow copyWithCompanion(TrackEditsCompanion data) {
+    return TrackEditRow(
+      trackId: data.trackId.present ? data.trackId.value : this.trackId,
+      title: data.title.present ? data.title.value : this.title,
+      artist: data.artist.present ? data.artist.value : this.artist,
+      album: data.album.present ? data.album.value : this.album,
+      albumArtist: data.albumArtist.present
+          ? data.albumArtist.value
+          : this.albumArtist,
+      genre: data.genre.present ? data.genre.value : this.genre,
+      artPath: data.artPath.present ? data.artPath.value : this.artPath,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrackEditRow(')
+          ..write('trackId: $trackId, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('album: $album, ')
+          ..write('albumArtist: $albumArtist, ')
+          ..write('genre: $genre, ')
+          ..write('artPath: $artPath, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    trackId,
+    title,
+    artist,
+    album,
+    albumArtist,
+    genre,
+    artPath,
+    updatedAtMs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrackEditRow &&
+          other.trackId == this.trackId &&
+          other.title == this.title &&
+          other.artist == this.artist &&
+          other.album == this.album &&
+          other.albumArtist == this.albumArtist &&
+          other.genre == this.genre &&
+          other.artPath == this.artPath &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class TrackEditsCompanion extends UpdateCompanion<TrackEditRow> {
+  final Value<String> trackId;
+  final Value<String?> title;
+  final Value<String?> artist;
+  final Value<String?> album;
+  final Value<String?> albumArtist;
+  final Value<String?> genre;
+  final Value<String?> artPath;
+  final Value<int> updatedAtMs;
+  final Value<int> rowid;
+  const TrackEditsCompanion({
+    this.trackId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.artist = const Value.absent(),
+    this.album = const Value.absent(),
+    this.albumArtist = const Value.absent(),
+    this.genre = const Value.absent(),
+    this.artPath = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TrackEditsCompanion.insert({
+    required String trackId,
+    this.title = const Value.absent(),
+    this.artist = const Value.absent(),
+    this.album = const Value.absent(),
+    this.albumArtist = const Value.absent(),
+    this.genre = const Value.absent(),
+    this.artPath = const Value.absent(),
+    required int updatedAtMs,
+    this.rowid = const Value.absent(),
+  }) : trackId = Value(trackId),
+       updatedAtMs = Value(updatedAtMs);
+  static Insertable<TrackEditRow> custom({
+    Expression<String>? trackId,
+    Expression<String>? title,
+    Expression<String>? artist,
+    Expression<String>? album,
+    Expression<String>? albumArtist,
+    Expression<String>? genre,
+    Expression<String>? artPath,
+    Expression<int>? updatedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (trackId != null) 'track_id': trackId,
+      if (title != null) 'title': title,
+      if (artist != null) 'artist': artist,
+      if (album != null) 'album': album,
+      if (albumArtist != null) 'album_artist': albumArtist,
+      if (genre != null) 'genre': genre,
+      if (artPath != null) 'art_path': artPath,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TrackEditsCompanion copyWith({
+    Value<String>? trackId,
+    Value<String?>? title,
+    Value<String?>? artist,
+    Value<String?>? album,
+    Value<String?>? albumArtist,
+    Value<String?>? genre,
+    Value<String?>? artPath,
+    Value<int>? updatedAtMs,
+    Value<int>? rowid,
+  }) {
+    return TrackEditsCompanion(
+      trackId: trackId ?? this.trackId,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      album: album ?? this.album,
+      albumArtist: albumArtist ?? this.albumArtist,
+      genre: genre ?? this.genre,
+      artPath: artPath ?? this.artPath,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (trackId.present) {
+      map['track_id'] = Variable<String>(trackId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (artist.present) {
+      map['artist'] = Variable<String>(artist.value);
+    }
+    if (album.present) {
+      map['album'] = Variable<String>(album.value);
+    }
+    if (albumArtist.present) {
+      map['album_artist'] = Variable<String>(albumArtist.value);
+    }
+    if (genre.present) {
+      map['genre'] = Variable<String>(genre.value);
+    }
+    if (artPath.present) {
+      map['art_path'] = Variable<String>(artPath.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrackEditsCompanion(')
+          ..write('trackId: $trackId, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('album: $album, ')
+          ..write('albumArtist: $albumArtist, ')
+          ..write('genre: $genre, ')
+          ..write('artPath: $artPath, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlayEventsTable extends PlayEvents
+    with TableInfo<$PlayEventsTable, PlayEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlayEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackIdMeta = const VerificationMeta(
+    'trackId',
+  );
+  @override
+  late final GeneratedColumn<String> trackId = GeneratedColumn<String>(
+    'track_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMsMeta = const VerificationMeta(
+    'startedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> startedAtMs = GeneratedColumn<int>(
+    'started_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listenedMsMeta = const VerificationMeta(
+    'listenedMs',
+  );
+  @override
+  late final GeneratedColumn<int> listenedMs = GeneratedColumn<int>(
+    'listened_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, trackId, startedAtMs, listenedMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'play_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlayEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('track_id')) {
+      context.handle(
+        _trackIdMeta,
+        trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trackIdMeta);
+    }
+    if (data.containsKey('started_at_ms')) {
+      context.handle(
+        _startedAtMsMeta,
+        startedAtMs.isAcceptableOrUnknown(
+          data['started_at_ms']!,
+          _startedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMsMeta);
+    }
+    if (data.containsKey('listened_ms')) {
+      context.handle(
+        _listenedMsMeta,
+        listenedMs.isAcceptableOrUnknown(data['listened_ms']!, _listenedMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_listenedMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlayEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlayEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      trackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_id'],
+      )!,
+      startedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at_ms'],
+      )!,
+      listenedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}listened_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $PlayEventsTable createAlias(String alias) {
+    return $PlayEventsTable(attachedDatabase, alias);
+  }
+}
+
+class PlayEvent extends DataClass implements Insertable<PlayEvent> {
+  final String id;
+  final String trackId;
+  final int startedAtMs;
+  final int listenedMs;
+  const PlayEvent({
+    required this.id,
+    required this.trackId,
+    required this.startedAtMs,
+    required this.listenedMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['track_id'] = Variable<String>(trackId);
+    map['started_at_ms'] = Variable<int>(startedAtMs);
+    map['listened_ms'] = Variable<int>(listenedMs);
+    return map;
+  }
+
+  PlayEventsCompanion toCompanion(bool nullToAbsent) {
+    return PlayEventsCompanion(
+      id: Value(id),
+      trackId: Value(trackId),
+      startedAtMs: Value(startedAtMs),
+      listenedMs: Value(listenedMs),
+    );
+  }
+
+  factory PlayEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlayEvent(
+      id: serializer.fromJson<String>(json['id']),
+      trackId: serializer.fromJson<String>(json['trackId']),
+      startedAtMs: serializer.fromJson<int>(json['startedAtMs']),
+      listenedMs: serializer.fromJson<int>(json['listenedMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'trackId': serializer.toJson<String>(trackId),
+      'startedAtMs': serializer.toJson<int>(startedAtMs),
+      'listenedMs': serializer.toJson<int>(listenedMs),
+    };
+  }
+
+  PlayEvent copyWith({
+    String? id,
+    String? trackId,
+    int? startedAtMs,
+    int? listenedMs,
+  }) => PlayEvent(
+    id: id ?? this.id,
+    trackId: trackId ?? this.trackId,
+    startedAtMs: startedAtMs ?? this.startedAtMs,
+    listenedMs: listenedMs ?? this.listenedMs,
+  );
+  PlayEvent copyWithCompanion(PlayEventsCompanion data) {
+    return PlayEvent(
+      id: data.id.present ? data.id.value : this.id,
+      trackId: data.trackId.present ? data.trackId.value : this.trackId,
+      startedAtMs: data.startedAtMs.present
+          ? data.startedAtMs.value
+          : this.startedAtMs,
+      listenedMs: data.listenedMs.present
+          ? data.listenedMs.value
+          : this.listenedMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlayEvent(')
+          ..write('id: $id, ')
+          ..write('trackId: $trackId, ')
+          ..write('startedAtMs: $startedAtMs, ')
+          ..write('listenedMs: $listenedMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, trackId, startedAtMs, listenedMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlayEvent &&
+          other.id == this.id &&
+          other.trackId == this.trackId &&
+          other.startedAtMs == this.startedAtMs &&
+          other.listenedMs == this.listenedMs);
+}
+
+class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
+  final Value<String> id;
+  final Value<String> trackId;
+  final Value<int> startedAtMs;
+  final Value<int> listenedMs;
+  final Value<int> rowid;
+  const PlayEventsCompanion({
+    this.id = const Value.absent(),
+    this.trackId = const Value.absent(),
+    this.startedAtMs = const Value.absent(),
+    this.listenedMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlayEventsCompanion.insert({
+    required String id,
+    required String trackId,
+    required int startedAtMs,
+    required int listenedMs,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       trackId = Value(trackId),
+       startedAtMs = Value(startedAtMs),
+       listenedMs = Value(listenedMs);
+  static Insertable<PlayEvent> custom({
+    Expression<String>? id,
+    Expression<String>? trackId,
+    Expression<int>? startedAtMs,
+    Expression<int>? listenedMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (trackId != null) 'track_id': trackId,
+      if (startedAtMs != null) 'started_at_ms': startedAtMs,
+      if (listenedMs != null) 'listened_ms': listenedMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlayEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? trackId,
+    Value<int>? startedAtMs,
+    Value<int>? listenedMs,
+    Value<int>? rowid,
+  }) {
+    return PlayEventsCompanion(
+      id: id ?? this.id,
+      trackId: trackId ?? this.trackId,
+      startedAtMs: startedAtMs ?? this.startedAtMs,
+      listenedMs: listenedMs ?? this.listenedMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (trackId.present) {
+      map['track_id'] = Variable<String>(trackId.value);
+    }
+    if (startedAtMs.present) {
+      map['started_at_ms'] = Variable<int>(startedAtMs.value);
+    }
+    if (listenedMs.present) {
+      map['listened_ms'] = Variable<int>(listenedMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlayEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('trackId: $trackId, ')
+          ..write('startedAtMs: $startedAtMs, ')
+          ..write('listenedMs: $listenedMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2938,6 +3882,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $FavoritesTable favorites = $FavoritesTable(this);
   late final $PlayStatsTable playStats = $PlayStatsTable(this);
+  late final $TrackEditsTable trackEdits = $TrackEditsTable(this);
+  late final $PlayEventsTable playEvents = $PlayEventsTable(this);
   late final Index idxTracksSource = Index(
     'idx_tracks_source',
     'CREATE INDEX idx_tracks_source ON tracks (source_id)',
@@ -2962,6 +3908,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_entries_playlist',
     'CREATE INDEX idx_entries_playlist ON playlist_entries (playlist_id, position)',
   );
+  late final Index idxEventsStarted = Index(
+    'idx_events_started',
+    'CREATE INDEX idx_events_started ON play_events (started_at_ms)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2974,12 +3924,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     playlistEntries,
     favorites,
     playStats,
+    trackEdits,
+    playEvents,
     idxTracksSource,
     idxTracksAlbum,
     idxTracksArtist,
     idxTracksFolder,
     idxTracksFingerprint,
     idxEntriesPlaylist,
+    idxEventsStarted,
   ];
 }
 
@@ -3005,6 +3958,8 @@ typedef $$TracksTableCreateCompanionBuilder = TracksCompanion Function({
   Value<int?> discNumber,
   Value<int?> year,
   required String fingerprint,
+  Value<String> genre,
+  Value<String?> artOverride,
   Value<bool> missing,
   required int updatedAtMs,
   Value<int> rowid,
@@ -3031,6 +3986,8 @@ typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
   Value<int?> discNumber,
   Value<int?> year,
   Value<String> fingerprint,
+  Value<String> genre,
+  Value<String?> artOverride,
   Value<bool> missing,
   Value<int> updatedAtMs,
   Value<int> rowid,
@@ -3147,6 +4104,16 @@ class $$TracksTableFilterComposer
 
   ColumnFilters<String> get fingerprint => $composableBuilder(
     column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get genre => $composableBuilder(
+    column: $table.genre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artOverride => $composableBuilder(
+    column: $table.artOverride,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3275,6 +4242,16 @@ class $$TracksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get genre => $composableBuilder(
+    column: $table.genre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artOverride => $composableBuilder(
+    column: $table.artOverride,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get missing => $composableBuilder(
     column: $table.missing,
     builder: (column) => ColumnOrderings(column),
@@ -3374,6 +4351,14 @@ class $$TracksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get genre =>
+      $composableBuilder(column: $table.genre, builder: (column) => column);
+
+  GeneratedColumn<String> get artOverride => $composableBuilder(
+    column: $table.artOverride,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get missing =>
       $composableBuilder(column: $table.missing, builder: (column) => column);
 
@@ -3432,6 +4417,8 @@ class $$TracksTableTableManager
                 Value<int?> discNumber = const Value.absent(),
                 Value<int?> year = const Value.absent(),
                 Value<String> fingerprint = const Value.absent(),
+                Value<String> genre = const Value.absent(),
+                Value<String?> artOverride = const Value.absent(),
                 Value<bool> missing = const Value.absent(),
                 Value<int> updatedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3457,6 +4444,8 @@ class $$TracksTableTableManager
                 discNumber: discNumber,
                 year: year,
                 fingerprint: fingerprint,
+                genre: genre,
+                artOverride: artOverride,
                 missing: missing,
                 updatedAtMs: updatedAtMs,
                 rowid: rowid,
@@ -3484,6 +4473,8 @@ class $$TracksTableTableManager
                 Value<int?> discNumber = const Value.absent(),
                 Value<int?> year = const Value.absent(),
                 required String fingerprint,
+                Value<String> genre = const Value.absent(),
+                Value<String?> artOverride = const Value.absent(),
                 Value<bool> missing = const Value.absent(),
                 required int updatedAtMs,
                 Value<int> rowid = const Value.absent(),
@@ -3509,6 +4500,8 @@ class $$TracksTableTableManager
                 discNumber: discNumber,
                 year: year,
                 fingerprint: fingerprint,
+                genre: genre,
+                artOverride: artOverride,
                 missing: missing,
                 updatedAtMs: updatedAtMs,
                 rowid: rowid,
@@ -4567,6 +5560,463 @@ typedef $$PlayStatsTableProcessedTableManager =
       PlayStat,
       PrefetchHooks Function()
     >;
+typedef $$TrackEditsTableCreateCompanionBuilder = TrackEditsCompanion Function({
+  required String trackId,
+  Value<String?> title,
+  Value<String?> artist,
+  Value<String?> album,
+  Value<String?> albumArtist,
+  Value<String?> genre,
+  Value<String?> artPath,
+  required int updatedAtMs,
+  Value<int> rowid,
+});
+typedef $$TrackEditsTableUpdateCompanionBuilder = TrackEditsCompanion Function({
+  Value<String> trackId,
+  Value<String?> title,
+  Value<String?> artist,
+  Value<String?> album,
+  Value<String?> albumArtist,
+  Value<String?> genre,
+  Value<String?> artPath,
+  Value<int> updatedAtMs,
+  Value<int> rowid,
+});
+
+class $$TrackEditsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrackEditsTable> {
+  $$TrackEditsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get trackId => $composableBuilder(
+    column: $table.trackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artist => $composableBuilder(
+    column: $table.artist,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get album => $composableBuilder(
+    column: $table.album,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get albumArtist => $composableBuilder(
+    column: $table.albumArtist,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get genre => $composableBuilder(
+    column: $table.genre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artPath => $composableBuilder(
+    column: $table.artPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrackEditsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrackEditsTable> {
+  $$TrackEditsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get trackId => $composableBuilder(
+    column: $table.trackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artist => $composableBuilder(
+    column: $table.artist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get album => $composableBuilder(
+    column: $table.album,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get albumArtist => $composableBuilder(
+    column: $table.albumArtist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get genre => $composableBuilder(
+    column: $table.genre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artPath => $composableBuilder(
+    column: $table.artPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrackEditsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrackEditsTable> {
+  $$TrackEditsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get trackId =>
+      $composableBuilder(column: $table.trackId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => column);
+
+  GeneratedColumn<String> get album =>
+      $composableBuilder(column: $table.album, builder: (column) => column);
+
+  GeneratedColumn<String> get albumArtist => $composableBuilder(
+    column: $table.albumArtist,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get genre =>
+      $composableBuilder(column: $table.genre, builder: (column) => column);
+
+  GeneratedColumn<String> get artPath =>
+      $composableBuilder(column: $table.artPath, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$TrackEditsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrackEditsTable,
+          TrackEditRow,
+          $$TrackEditsTableFilterComposer,
+          $$TrackEditsTableOrderingComposer,
+          $$TrackEditsTableAnnotationComposer,
+          $$TrackEditsTableCreateCompanionBuilder,
+          $$TrackEditsTableUpdateCompanionBuilder,
+          (
+            TrackEditRow,
+            BaseReferences<_$AppDatabase, $TrackEditsTable, TrackEditRow>,
+          ),
+          TrackEditRow,
+          PrefetchHooks Function()
+        > {
+  $$TrackEditsTableTableManager(_$AppDatabase db, $TrackEditsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrackEditsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrackEditsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrackEditsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> trackId = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String?> artist = const Value.absent(),
+                Value<String?> album = const Value.absent(),
+                Value<String?> albumArtist = const Value.absent(),
+                Value<String?> genre = const Value.absent(),
+                Value<String?> artPath = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TrackEditsCompanion(
+                trackId: trackId,
+                title: title,
+                artist: artist,
+                album: album,
+                albumArtist: albumArtist,
+                genre: genre,
+                artPath: artPath,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String trackId,
+                Value<String?> title = const Value.absent(),
+                Value<String?> artist = const Value.absent(),
+                Value<String?> album = const Value.absent(),
+                Value<String?> albumArtist = const Value.absent(),
+                Value<String?> genre = const Value.absent(),
+                Value<String?> artPath = const Value.absent(),
+                required int updatedAtMs,
+                Value<int> rowid = const Value.absent(),
+              }) => TrackEditsCompanion.insert(
+                trackId: trackId,
+                title: title,
+                artist: artist,
+                album: album,
+                albumArtist: albumArtist,
+                genre: genre,
+                artPath: artPath,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrackEditsTable, TrackEditRow>(table),
+                  BaseReferences<_$AppDatabase, $TrackEditsTable, TrackEditRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrackEditsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrackEditsTable,
+      TrackEditRow,
+      $$TrackEditsTableFilterComposer,
+      $$TrackEditsTableOrderingComposer,
+      $$TrackEditsTableAnnotationComposer,
+      $$TrackEditsTableCreateCompanionBuilder,
+      $$TrackEditsTableUpdateCompanionBuilder,
+      (
+        TrackEditRow,
+        BaseReferences<_$AppDatabase, $TrackEditsTable, TrackEditRow>,
+      ),
+      TrackEditRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PlayEventsTableCreateCompanionBuilder = PlayEventsCompanion Function({
+  required String id,
+  required String trackId,
+  required int startedAtMs,
+  required int listenedMs,
+  Value<int> rowid,
+});
+typedef $$PlayEventsTableUpdateCompanionBuilder = PlayEventsCompanion Function({
+  Value<String> id,
+  Value<String> trackId,
+  Value<int> startedAtMs,
+  Value<int> listenedMs,
+  Value<int> rowid,
+});
+
+class $$PlayEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlayEventsTable> {
+  $$PlayEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackId => $composableBuilder(
+    column: $table.trackId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startedAtMs => $composableBuilder(
+    column: $table.startedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get listenedMs => $composableBuilder(
+    column: $table.listenedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlayEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlayEventsTable> {
+  $$PlayEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackId => $composableBuilder(
+    column: $table.trackId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startedAtMs => $composableBuilder(
+    column: $table.startedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get listenedMs => $composableBuilder(
+    column: $table.listenedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlayEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlayEventsTable> {
+  $$PlayEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get trackId =>
+      $composableBuilder(column: $table.trackId, builder: (column) => column);
+
+  GeneratedColumn<int> get startedAtMs => $composableBuilder(
+    column: $table.startedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get listenedMs => $composableBuilder(
+    column: $table.listenedMs,
+    builder: (column) => column,
+  );
+}
+
+class $$PlayEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlayEventsTable,
+          PlayEvent,
+          $$PlayEventsTableFilterComposer,
+          $$PlayEventsTableOrderingComposer,
+          $$PlayEventsTableAnnotationComposer,
+          $$PlayEventsTableCreateCompanionBuilder,
+          $$PlayEventsTableUpdateCompanionBuilder,
+          (
+            PlayEvent,
+            BaseReferences<_$AppDatabase, $PlayEventsTable, PlayEvent>,
+          ),
+          PlayEvent,
+          PrefetchHooks Function()
+        > {
+  $$PlayEventsTableTableManager(_$AppDatabase db, $PlayEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlayEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlayEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlayEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> trackId = const Value.absent(),
+                Value<int> startedAtMs = const Value.absent(),
+                Value<int> listenedMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlayEventsCompanion(
+                id: id,
+                trackId: trackId,
+                startedAtMs: startedAtMs,
+                listenedMs: listenedMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String trackId,
+                required int startedAtMs,
+                required int listenedMs,
+                Value<int> rowid = const Value.absent(),
+              }) => PlayEventsCompanion.insert(
+                id: id,
+                trackId: trackId,
+                startedAtMs: startedAtMs,
+                listenedMs: listenedMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlayEventsTable, PlayEvent>(table),
+                  BaseReferences<_$AppDatabase, $PlayEventsTable, PlayEvent>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlayEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlayEventsTable,
+      PlayEvent,
+      $$PlayEventsTableFilterComposer,
+      $$PlayEventsTableOrderingComposer,
+      $$PlayEventsTableAnnotationComposer,
+      $$PlayEventsTableCreateCompanionBuilder,
+      $$PlayEventsTableUpdateCompanionBuilder,
+      (PlayEvent, BaseReferences<_$AppDatabase, $PlayEventsTable, PlayEvent>),
+      PlayEvent,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4585,4 +6035,8 @@ class $AppDatabaseManager {
       $$FavoritesTableTableManager(_db, _db.favorites);
   $$PlayStatsTableTableManager get playStats =>
       $$PlayStatsTableTableManager(_db, _db.playStats);
+  $$TrackEditsTableTableManager get trackEdits =>
+      $$TrackEditsTableTableManager(_db, _db.trackEdits);
+  $$PlayEventsTableTableManager get playEvents =>
+      $$PlayEventsTableTableManager(_db, _db.playEvents);
 }

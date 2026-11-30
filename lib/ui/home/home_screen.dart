@@ -85,6 +85,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             header,
             const _ContinueCard(),
+            const _RewindCard(),
             _QuickGrid(allSongs: songs ?? const []),
             const _RecentlyPlayed(),
             const _PlaylistShelf(),
@@ -145,6 +146,7 @@ class _ContinueCard extends ConsumerWidget {
                 ArtThumb(
                   trackUri: item.extras!['uri'] as String,
                   albumSourceId: item.extras!['albumSourceId'] as String,
+                  overridePath: item.extras!['art'] as String?,
                   size: 64,
                   label: item.album ?? item.title,
                   radius: t.radiusMd,
@@ -301,6 +303,7 @@ class _RecentlyPlayed extends ConsumerWidget {
                       ArtThumb(
                         trackUri: tr.uri,
                         albumSourceId: tr.albumSourceId,
+                        overridePath: tr.artOverride,
                         size: size,
                         label: tr.album.isEmpty ? tr.title : tr.album,
                       ),
@@ -365,6 +368,54 @@ class _PlaylistShelf extends ConsumerWidget {
               onTap: () => context.push(playlistRoute(p.id)),
             ),
       ],
+    );
+  }
+}
+
+class _RewindCard extends StatelessWidget {
+  const _RewindCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Material(
+        color: t.surfaceRaised,
+        borderRadius: BorderRadius.circular(t.radiusLg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/rewind'),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(Icons.fast_rewind_rounded, color: t.accent, size: 32),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Rewind',
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Top songs, artists and your listening clock',
+                        style: text.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: t.inkFaint),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

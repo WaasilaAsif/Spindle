@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/database.dart';
+import '../data/db/edits.dart';
 import '../data/library/indexer.dart';
 import '../platform/library_api.g.dart';
 import '../theme/presets.dart';
@@ -86,4 +87,22 @@ class ThemeController extends Notifier<String> {
 
 final themeProvider = NotifierProvider<ThemeController, String>(
   ThemeController.new,
+);
+
+final genresProvider = StreamProvider<Map<String, List<Track>>>(
+  (ref) => ref.watch(databaseProvider).watchGenres(),
+);
+
+/// Songs tagged with one genre (case-insensitive).
+final genreTracksProvider = Provider.family<AsyncValue<List<Track>>, String>(
+  (ref, name) => ref
+      .watch(genresProvider)
+      .whenData(
+        (m) =>
+            m.entries
+                .where((e) => e.key.toLowerCase() == name.toLowerCase())
+                .firstOrNull
+                ?.value ??
+            const [],
+      ),
 );

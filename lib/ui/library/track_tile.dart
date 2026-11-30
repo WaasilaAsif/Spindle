@@ -41,6 +41,7 @@ class TrackTile extends StatelessWidget {
               ArtThumb(
                 trackUri: track.uri,
                 albumSourceId: track.albumSourceId,
+                overridePath: track.artOverride,
                 size: t.rowHeight - 18,
                 label: track.album.isEmpty ? track.title : track.album,
               )

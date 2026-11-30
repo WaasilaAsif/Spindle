@@ -264,7 +264,8 @@ data class TrackMsg (
   val dateModifiedMs: Long,
   val trackNumber: Long? = null,
   val discNumber: Long? = null,
-  val year: Long? = null
+  val year: Long? = null,
+  val genre: String
 )
  {
   companion object {
@@ -286,7 +287,8 @@ data class TrackMsg (
       val trackNumber = pigeonVar_list[14] as Long?
       val discNumber = pigeonVar_list[15] as Long?
       val year = pigeonVar_list[16] as Long?
-      return TrackMsg(sourceId, uri, folder, fileName, title, artist, album, albumArtist, albumSourceId, durationMs, sizeBytes, mimeType, dateAddedMs, dateModifiedMs, trackNumber, discNumber, year)
+      val genre = pigeonVar_list[17] as String
+      return TrackMsg(sourceId, uri, folder, fileName, title, artist, album, albumArtist, albumSourceId, durationMs, sizeBytes, mimeType, dateAddedMs, dateModifiedMs, trackNumber, discNumber, year, genre)
     }
   }
   fun toList(): List<Any?> {
@@ -308,6 +310,7 @@ data class TrackMsg (
       trackNumber,
       discNumber,
       year,
+      genre,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -318,7 +321,7 @@ data class TrackMsg (
       return true
     }
     val other = other as TrackMsg
-    return LibraryApiPigeonUtils.deepEquals(this.sourceId, other.sourceId) && LibraryApiPigeonUtils.deepEquals(this.uri, other.uri) && LibraryApiPigeonUtils.deepEquals(this.folder, other.folder) && LibraryApiPigeonUtils.deepEquals(this.fileName, other.fileName) && LibraryApiPigeonUtils.deepEquals(this.title, other.title) && LibraryApiPigeonUtils.deepEquals(this.artist, other.artist) && LibraryApiPigeonUtils.deepEquals(this.album, other.album) && LibraryApiPigeonUtils.deepEquals(this.albumArtist, other.albumArtist) && LibraryApiPigeonUtils.deepEquals(this.albumSourceId, other.albumSourceId) && LibraryApiPigeonUtils.deepEquals(this.durationMs, other.durationMs) && LibraryApiPigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && LibraryApiPigeonUtils.deepEquals(this.mimeType, other.mimeType) && LibraryApiPigeonUtils.deepEquals(this.dateAddedMs, other.dateAddedMs) && LibraryApiPigeonUtils.deepEquals(this.dateModifiedMs, other.dateModifiedMs) && LibraryApiPigeonUtils.deepEquals(this.trackNumber, other.trackNumber) && LibraryApiPigeonUtils.deepEquals(this.discNumber, other.discNumber) && LibraryApiPigeonUtils.deepEquals(this.year, other.year)
+    return LibraryApiPigeonUtils.deepEquals(this.sourceId, other.sourceId) && LibraryApiPigeonUtils.deepEquals(this.uri, other.uri) && LibraryApiPigeonUtils.deepEquals(this.folder, other.folder) && LibraryApiPigeonUtils.deepEquals(this.fileName, other.fileName) && LibraryApiPigeonUtils.deepEquals(this.title, other.title) && LibraryApiPigeonUtils.deepEquals(this.artist, other.artist) && LibraryApiPigeonUtils.deepEquals(this.album, other.album) && LibraryApiPigeonUtils.deepEquals(this.albumArtist, other.albumArtist) && LibraryApiPigeonUtils.deepEquals(this.albumSourceId, other.albumSourceId) && LibraryApiPigeonUtils.deepEquals(this.durationMs, other.durationMs) && LibraryApiPigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && LibraryApiPigeonUtils.deepEquals(this.mimeType, other.mimeType) && LibraryApiPigeonUtils.deepEquals(this.dateAddedMs, other.dateAddedMs) && LibraryApiPigeonUtils.deepEquals(this.dateModifiedMs, other.dateModifiedMs) && LibraryApiPigeonUtils.deepEquals(this.trackNumber, other.trackNumber) && LibraryApiPigeonUtils.deepEquals(this.discNumber, other.discNumber) && LibraryApiPigeonUtils.deepEquals(this.year, other.year) && LibraryApiPigeonUtils.deepEquals(this.genre, other.genre)
   }
 
   override fun hashCode(): Int {
@@ -340,10 +343,11 @@ data class TrackMsg (
     result = 31 * result + LibraryApiPigeonUtils.deepHash(this.trackNumber)
     result = 31 * result + LibraryApiPigeonUtils.deepHash(this.discNumber)
     result = 31 * result + LibraryApiPigeonUtils.deepHash(this.year)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.genre)
     return result
   }
   override fun toString(): String {
-    return "TrackMsg(sourceId=$sourceId, uri=$uri, folder=$folder, fileName=$fileName, title=$title, artist=$artist, album=$album, albumArtist=$albumArtist, albumSourceId=$albumSourceId, durationMs=$durationMs, sizeBytes=$sizeBytes, mimeType=$mimeType, dateAddedMs=$dateAddedMs, dateModifiedMs=$dateModifiedMs, trackNumber=$trackNumber, discNumber=$discNumber, year=$year)"
+    return "TrackMsg(sourceId=$sourceId, uri=$uri, folder=$folder, fileName=$fileName, title=$title, artist=$artist, album=$album, albumArtist=$albumArtist, albumSourceId=$albumSourceId, durationMs=$durationMs, sizeBytes=$sizeBytes, mimeType=$mimeType, dateAddedMs=$dateAddedMs, dateModifiedMs=$dateModifiedMs, trackNumber=$trackNumber, discNumber=$discNumber, year=$year, genre=$genre)"
   }
 }
 private open class LibraryApiPigeonCodec : StandardMessageCodec() {

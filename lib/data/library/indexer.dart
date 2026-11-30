@@ -9,7 +9,7 @@ import '../../platform/library_api.g.dart';
 import '../db/database.dart';
 
 /// Bump when the scanner starts extracting new fields, to force a full re-read.
-const _indexVersion = '1';
+const _indexVersion = '2'; // 2: genre
 
 const kMinDurationKey = 'library.minDurationMs';
 const _filterSigKey = 'scan.filterSig';
@@ -159,5 +159,6 @@ class LibraryIndexer {
     trackNumber: m.trackNumber,
     discNumber: m.discNumber,
     year: m.year,
+    genre: m.genre,
   );
 }

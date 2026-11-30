@@ -18,6 +18,7 @@ final audioHandlerProvider = FutureProvider<SpindleAudioHandler>((ref) async {
       artwork: ref.read(artworkApiProvider),
       onSnapshot: (s) => db.setValue(_snapshotKey, s.toJson()),
       onPlayed: db.recordPlay,
+      onListened: db.recordListen,
     ),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'io.github.waasilaasif.spindle.playback',
@@ -39,7 +40,11 @@ MediaItem trackToMediaItem(Track t) => MediaItem(
   artist: t.artist.isEmpty ? null : t.artist,
   album: t.album.isEmpty ? null : t.album,
   duration: Duration(milliseconds: t.durationMs),
-  extras: {'uri': t.uri, 'albumSourceId': t.albumSourceId},
+  extras: {
+    'uri': t.uri,
+    'albumSourceId': t.albumSourceId,
+    'art': ?t.artOverride, // custom cover, if any
+  },
 );
 
 class PlayerController {

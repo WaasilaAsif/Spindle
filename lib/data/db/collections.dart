@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/library/playlist_logic.dart';
+import '../../domain/stats/rewind.dart';
 import 'database.dart';
 
 class PlaylistRow {
@@ -277,4 +278,43 @@ extension Collections on AppDatabase {
       ..limit(limit);
     return q.get();
   }
+
+  // ------------------------------------------------------------------ rewind
+
+  Future<void> recordListen(String trackId, int startedAtMs, int listenedMs) =>
+      into(playEvents).insert(
+        PlayEventsCompanion.insert(
+          id: _uuid.v4(),
+          trackId: trackId,
+          startedAtMs: startedAtMs,
+          listenedMs: listenedMs,
+        ),
+      );
+
+  /// Listening sessions since [sinceMs], with each track's current
+  /// (edited) metadata. Sessions of deleted files are still counted.
+  Stream<List<ListenEvent>> watchListenEvents(int sinceMs) {
+    final q = select(playEvents).join([
+      innerJoin(tracks, tracks.id.equalsExp(playEvents.trackId)),
+    ])..where(playEvents.startedAtMs.isBiggerOrEqualValue(sinceMs));
+    return q.watch().map(
+      (rows) => [
+        for (final r in rows)
+          _event(r.readTable(playEvents), r.readTable(tracks)),
+      ],
+    );
+  }
 }
+
+ListenEvent _event(PlayEvent e, Track t) => ListenEvent(
+  trackId: t.id,
+  title: t.title,
+  artist: t.albumArtist.isNotEmpty ? t.albumArtist : t.artist,
+  album: t.album,
+  genre: t.genre,
+  uri: t.uri,
+  albumSourceId: t.albumSourceId,
+  durationMs: t.durationMs,
+  startedAtMs: e.startedAtMs,
+  listenedMs: e.listenedMs,
+);

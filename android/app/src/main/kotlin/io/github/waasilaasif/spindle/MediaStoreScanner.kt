@@ -82,7 +82,10 @@ class MediaStoreScanner(
             @Suppress("DEPRECATION")
             cols += Media.DATA
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) cols += Media.DISC_NUMBER
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            cols += Media.DISC_NUMBER
+            cols += Media.GENRE // genre column exists from Android 11
+        }
         return cols.toTypedArray()
     }
 
@@ -96,6 +99,7 @@ class MediaStoreScanner(
         val iAlbumArtist = idx("album_artist")
         val iRel = idx("relative_path"); val iVol = idx("volume_name"); val iData = idx("_data")
         val iDisc = idx("disc_number")
+        val iGenre = idx("genre")
 
         while (c.moveToNext()) {
             val id = c.getLong(iId)
@@ -125,6 +129,7 @@ class MediaStoreScanner(
                     trackNumber = track?.toLong(),
                     discNumber = disc?.toLong(),
                     year = c.intOrNull(iYear)?.takeIf { it > 0 }?.toLong(),
+                    genre = c.tag(iGenre),
                 ),
             )
         }

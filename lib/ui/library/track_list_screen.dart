@@ -8,10 +8,11 @@ import '../../theme/tokens.dart';
 import '../common/format.dart';
 import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
+import '../../app/router.dart';
 import 'track_actions.dart';
 import 'track_tile.dart';
 
-enum _Kind { album, artist, folder }
+enum _Kind { album, artist, folder, genre }
 
 /// Detail page for an album, artist or folder: header + track list.
 class TrackListScreen extends ConsumerWidget {
@@ -31,6 +32,10 @@ class TrackListScreen extends ConsumerWidget {
     : _kind = _Kind.folder,
       _key = path,
       title = folderName(path);
+  const TrackListScreen.genre({super.key, required String name})
+    : _kind = _Kind.genre,
+      _key = name,
+      title = name;
 
   final _Kind _kind;
   final String _key;
@@ -44,6 +49,7 @@ class TrackListScreen extends ConsumerWidget {
       _Kind.album => albumTracksProvider(_key),
       _Kind.artist => artistTracksProvider(_key),
       _Kind.folder => folderTracksProvider(_key),
+      _Kind.genre => genreTracksProvider(_key),
     });
     final list = tracks.value ?? const <Track>[];
     final totalMs = list.fold<int>(0, (a, b) => a + b.durationMs);
@@ -52,6 +58,13 @@ class TrackListScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          if (isAlbum && list.isNotEmpty)
+            IconButton(
+              tooltip: 'Edit album',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () =>
+                  context.push(editRoute([for (final t in list) t.id])),
+            ),
           if (_kind == _Kind.folder)
             PopupMenuButton<String>(
               onSelected: (_) => _hideFolder(context, ref),
@@ -76,6 +89,7 @@ class TrackListScreen extends ConsumerWidget {
                     ArtThumb(
                       trackUri: list.first.uri,
                       albumSourceId: list.first.albumSourceId,
+                      overridePath: list.first.artOverride,
                       size: 128,
                       label: title,
                       radius: t.radiusMd,

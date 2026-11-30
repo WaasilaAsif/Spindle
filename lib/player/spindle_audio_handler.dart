@@ -26,6 +26,7 @@ class SpindleAudioHandler extends BaseAudioHandler
     required this.artwork,
     required this.onSnapshot,
     required this.onPlayed,
+    required this.onListened,
   }) {
     _init();
   }
@@ -35,6 +36,15 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   /// Called once per track play that counts (see countsAsPlay).
   final Future<void> Function(String trackId) onPlayed;
+
+  /// One listening session finished: (trackId, startedAtMs, listenedMs).
+  final Future<void> Function(String, int, int) onListened;
+
+  // Listening-session bookkeeping for Rewind.
+  String? _sessionTrack;
+  int _sessionStartMs = 0;
+  int _sessionListenedMs = 0;
+  DateTime? _playingSince;
 
   /// Active sleep timer, or null. The UI listens to this.
   final sleepTimer = ValueNotifier<SleepTimer?>(null);
@@ -64,7 +74,15 @@ class SpindleAudioHandler extends BaseAudioHandler
         debugPrint('[spindle] playback error: $e');
       },
     );
-    _player.playingStream.listen((_) => _broadcast());
+    _player.playingStream.listen((playing) {
+      _broadcast();
+      // Only time spent actually playing counts.
+      if (playing) {
+        _playingSince ??= DateTime.now();
+      } else {
+        _accrue();
+      }
+    });
     _player.shuffleModeEnabledStream.listen((_) => _broadcast());
     _player.loopModeStream.listen((_) => _broadcast());
 
@@ -81,7 +99,9 @@ class SpindleAudioHandler extends BaseAudioHandler
       }
       _lastIndex = i;
       final q = queue.value;
+      _endSession();
       if (i == null || i >= q.length) return;
+      _startSession(q[i].id);
       mediaItem.add(q[i]);
       _attachArt(i, q[i]);
       _save();
@@ -157,6 +177,7 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> stop() async {
+    _endSession();
     await _save();
     await _player.stop();
     await super.stop(); // removes the notification, stops the service
@@ -224,6 +245,35 @@ class SpindleAudioHandler extends BaseAudioHandler
   Future<void> moveQueueItem(int from, int to) =>
       _player.moveAudioSource(from, to);
 
+  // ------------------------------------------------- listening sessions
+
+  void _accrue() {
+    final since = _playingSince;
+    if (since == null) return;
+    _sessionListenedMs += DateTime.now().difference(since).inMilliseconds;
+    _playingSince = null;
+  }
+
+  void _startSession(String trackId) {
+    _sessionTrack = trackId;
+    _sessionStartMs = DateTime.now().millisecondsSinceEpoch;
+    _sessionListenedMs = 0;
+    if (_player.playing) _playingSince = DateTime.now();
+  }
+
+  /// Records the session if it lasted ≥ 5 s (shorter = a skip, not
+  /// interesting for stats).
+  void _endSession() {
+    _accrue();
+    final id = _sessionTrack;
+    if (id != null && _sessionListenedMs >= 5000) {
+      onListened(id, _sessionStartMs, _sessionListenedMs);
+    }
+    _sessionTrack = null;
+    _sessionListenedMs = 0;
+    if (_player.playing) _playingSince = DateTime.now();
+  }
+
   // ---------------------------------------------------------- sleep timer
 
   int? _lastIndex;
@@ -274,6 +324,13 @@ class SpindleAudioHandler extends BaseAudioHandler
   /// Fetch a 600 px cover for the notification / lock screen.
   Future<void> _attachArt(int index, MediaItem item) async {
     if (item.artUri != null) return;
+    final custom = item.extras!['art'] as String?;
+    if (custom != null) {
+      if (mediaItem.value?.id == item.id) {
+        mediaItem.add(item.copyWith(artUri: Uri.file(custom)));
+      }
+      return;
+    }
     final path = await artwork
         .artworkFor(
           item.extras!['uri'] as String,

@@ -107,6 +107,7 @@ class MiniPlayer extends ConsumerWidget {
                           trackUri: item.extras!['uri'] as String,
                           albumSourceId:
                               item.extras!['albumSourceId'] as String,
+                          overridePath: item.extras!['art'] as String?,
                           size: 44,
                           label: item.album ?? item.title,
                         ),

@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../player/player_providers.dart';
 import '../ui/collections/collection_screen.dart';
 import '../ui/collections/playlists_screen.dart';
+import '../ui/edit/edit_screen.dart';
 import '../ui/home/home_screen.dart';
 import '../ui/library/library_screen.dart';
 import '../ui/library/track_list_screen.dart';
 import '../ui/player/mini_player.dart';
 import '../ui/player/now_playing_screen.dart';
+import '../ui/rewind/rewind_screen.dart';
 import '../ui/search/search_screen.dart';
 import '../ui/settings/settings_screen.dart';
 import 'collection_providers.dart';
@@ -71,6 +73,17 @@ final appRouter = GoRouter(
           const MaterialPage(fullscreenDialog: true, child: NowPlayingScreen()),
     ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+    GoRoute(path: '/rewind', builder: (_, _) => const RewindScreen()),
+    GoRoute(
+      path: '/edit',
+      builder: (_, s) =>
+          EditScreen(trackIds: s.uri.queryParameters['ids']!.split(',')),
+    ),
+    GoRoute(
+      path: '/genre',
+      builder: (_, s) =>
+          TrackListScreen.genre(name: s.uri.queryParameters['name']!),
+    ),
   ],
 );
 
@@ -138,3 +151,7 @@ String playlistRoute(String id) =>
     Uri(path: '/playlist', queryParameters: {'id': id}).toString();
 String smartRoute(SmartList s) =>
     Uri(path: '/smart', queryParameters: {'kind': s.name}).toString();
+String editRoute(List<String> trackIds) =>
+    Uri(path: '/edit', queryParameters: {'ids': trackIds.join(',')}).toString();
+String genreRoute(String name) =>
+    Uri(path: '/genre', queryParameters: {'name': name}).toString();

@@ -36,6 +36,7 @@ class TrackMsg {
     this.trackNumber,
     this.discNumber,
     this.year,
+    required this.genre,
   });
   String sourceId;
   String uri;
@@ -54,6 +55,7 @@ class TrackMsg {
   int? trackNumber;
   int? discNumber;
   int? year;
+  String genre;
 }
 
 /// Implemented in Kotlin. All methods run on a background thread.

@@ -64,6 +64,7 @@ class NowPlayingScreen extends ConsumerWidget {
                     child: ArtThumb(
                       trackUri: item.extras!['uri'] as String,
                       albumSourceId: item.extras!['albumSourceId'] as String,
+                      overridePath: item.extras!['art'] as String?,
                       size: art,
                       label: item.album ?? item.title,
                       radius: t.radiusMd,
