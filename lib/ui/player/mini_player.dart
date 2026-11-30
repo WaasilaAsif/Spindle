@@ -1,4 +1,3 @@
-import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,7 +34,19 @@ class PlayerShell extends ConsumerWidget {
                 child: child,
               ),
             ),
-            _MiniPlayer(item: item),
+            // The shell sits above the Navigator, so give the mini player its
+            // own Overlay — tooltips/ink need one ("No Overlay widget found").
+            // The entry reads the current song from providers, so it never
+            // needs rebuilding.
+            SizedBox(
+              height:
+                  kMiniPlayerHeight + MediaQuery.viewPaddingOf(context).bottom,
+              child: Overlay(
+                initialEntries: [
+                  OverlayEntry(builder: (_) => const _MiniPlayer()),
+                ],
+              ),
+            ),
           ],
         );
       },
@@ -44,11 +55,12 @@ class PlayerShell extends ConsumerWidget {
 }
 
 class _MiniPlayer extends ConsumerWidget {
-  const _MiniPlayer({required this.item});
-  final MediaItem item;
+  const _MiniPlayer();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final item = ref.watch(mediaItemProvider).value;
+    if (item == null) return const SizedBox.shrink();
     final t = context.tokens;
     final text = Theme.of(context).textTheme;
     final handler = ref.watch(audioHandlerProvider).value;

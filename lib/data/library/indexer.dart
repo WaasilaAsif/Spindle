@@ -15,6 +15,16 @@ const kMinDurationKey = 'library.minDurationMs';
 const _filterSigKey = 'scan.filterSig';
 const _versionKey = 'scan.version';
 const _lastScanKey = 'scan.lastMs';
+const _defaultsSeededKey = 'library.defaultExclusionsSeeded';
+
+/// Hidden on first run (chat audio and recordings aren't music). They appear
+/// under Settings → Hidden folders, so the user can bring them back.
+const defaultExcludedFolders = [
+  'Android/media/com.whatsapp',
+  'Android/media/com.whatsapp.w4b',
+  'Recordings',
+  'Call',
+];
 
 @immutable
 class ScanStatus {
@@ -75,6 +85,13 @@ class LibraryIndexer {
     );
     final sw = Stopwatch()..start();
     try {
+      if (await _db.getValue(_defaultsSeededKey) == null) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        for (final f in defaultExcludedFolders) {
+          await _db.addExcludedFolder(f, now);
+        }
+        await _db.setValue(_defaultsSeededKey, '1');
+      }
       final filter = LibraryFilter(
         excludedFolders: await _db.excludedFolderList(),
         minDurationMs:
