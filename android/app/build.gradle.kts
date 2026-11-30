@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "io.github.waasilaasif.spindle"
-    compileSdk = flutter.compileSdkVersion
+    // 37 required by permission_handler_android; targetSdk stays 36 (runtime behaviour).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
