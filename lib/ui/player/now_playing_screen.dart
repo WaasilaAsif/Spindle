@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/collection_providers.dart';
+import '../../app/providers.dart';
+import '../../data/db/collections.dart';
 import '../../player/player_providers.dart';
 import '../../player/spindle_audio_handler.dart';
 import '../../theme/tokens.dart';
@@ -37,6 +40,8 @@ class NowPlayingScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         actions: [
+          _FavoriteButton(trackId: item.id),
+          _SleepButton(handler: handler),
           IconButton(
             tooltip: 'Queue',
             icon: const Icon(Icons.queue_music_rounded),
@@ -227,6 +232,95 @@ class _SeekBarState extends State<_SeekBar> {
           ],
         );
       },
+    );
+  }
+}
+
+class _FavoriteButton extends ConsumerWidget {
+  const _FavoriteButton({required this.trackId});
+  final String trackId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fav = ref.watch(isFavoriteProvider(trackId)).value ?? false;
+    return IconButton(
+      tooltip: fav ? 'Remove from favourites' : 'Add to favourites',
+      color: fav ? context.tokens.accent : null,
+      icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+      onPressed: () => ref.read(databaseProvider).toggleFavorite(trackId),
+    );
+  }
+}
+
+/// Moon icon; lit when a timer is running. Tap to choose a duration.
+class _SleepButton extends StatelessWidget {
+  const _SleepButton({required this.handler});
+  final SpindleAudioHandler handler;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<SleepTimer?>(
+      valueListenable: handler.sleepTimer,
+      builder: (context, timer, _) => IconButton(
+        tooltip: timer == null ? 'Sleep timer' : 'Sleep timer on',
+        color: timer == null ? null : context.tokens.accent,
+        icon: Icon(
+          timer == null ? Icons.bedtime_outlined : Icons.bedtime_rounded,
+        ),
+        onPressed: () => _choose(context, timer),
+      ),
+    );
+  }
+
+  void _choose(BuildContext context, SleepTimer? current) {
+    String remaining() {
+      final at = current?.at;
+      if (current?.endOfTrack == true) return 'Stops after this song';
+      if (at == null) return '';
+      final mins = at.difference(DateTime.now()).inMinutes + 1;
+      return 'Stops in about $mins min';
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('Sleep timer'),
+              subtitle: current == null ? null : Text(remaining()),
+            ),
+            for (final m in const [15, 30, 45, 60])
+              ListTile(
+                leading: const Icon(Icons.timer_outlined),
+                title: Text('$m minutes'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  handler.setSleepTimer(after: Duration(minutes: m));
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.music_off_outlined),
+              title: const Text('End of this song'),
+              onTap: () {
+                Navigator.pop(sheet);
+                handler.setSleepTimer(endOfTrack: true);
+              },
+            ),
+            if (current != null)
+              ListTile(
+                leading: const Icon(Icons.close_rounded),
+                title: const Text('Turn off timer'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  handler.cancelSleepTimer();
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

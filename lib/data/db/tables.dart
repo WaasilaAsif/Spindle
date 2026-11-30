@@ -58,3 +58,47 @@ class ExcludedFolders extends Table {
   @override
   Set<Column> get primaryKey => {folder};
 }
+
+/// User playlists. UUID ids + updatedAt so they can sync in phase 2.
+class Playlists extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get createdAtMs => integer()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One row per song in a playlist. Entries have their own id so the same
+/// song can appear twice; `position` orders them.
+@TableIndex(name: 'idx_entries_playlist', columns: {#playlistId, #position})
+class PlaylistEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get playlistId => text()();
+  TextColumn get trackId => text()();
+  IntColumn get position => integer()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Favorites extends Table {
+  TextColumn get trackId => text()();
+  IntColumn get addedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {trackId};
+}
+
+/// Local listening stats (never leave the device).
+class PlayStats extends Table {
+  TextColumn get trackId => text()();
+  IntColumn get playCount => integer()();
+  IntColumn get lastPlayedMs => integer()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {trackId};
+}

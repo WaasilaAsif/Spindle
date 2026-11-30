@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
+import '../data/db/collections.dart';
 import '../data/db/database.dart';
 import '../domain/player/queue_snapshot.dart';
 import 'spindle_audio_handler.dart';
@@ -16,6 +17,7 @@ final audioHandlerProvider = FutureProvider<SpindleAudioHandler>((ref) async {
     builder: () => SpindleAudioHandler(
       artwork: ref.read(artworkApiProvider),
       onSnapshot: (s) => db.setValue(_snapshotKey, s.toJson()),
+      onPlayed: db.recordPlay,
     ),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'io.github.waasilaasif.spindle.playback',

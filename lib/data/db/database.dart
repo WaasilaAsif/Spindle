@@ -49,7 +49,17 @@ class FolderRow {
   final int trackCount;
 }
 
-@DriftDatabase(tables: [Tracks, KeyValues, ExcludedFolders])
+@DriftDatabase(
+  tables: [
+    Tracks,
+    KeyValues,
+    ExcludedFolders,
+    Playlists,
+    PlaylistEntries,
+    Favorites,
+    PlayStats,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   /// Production: SQLite file in app storage. drift_flutter runs queries on a
   /// background isolate, so DB work never blocks the UI isolate.
@@ -59,11 +69,21 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // M4: playlists, favourites, play stats.
+        await m.createTable(playlists);
+        await m.createTable(playlistEntries);
+        await m.createIndex(idxEntriesPlaylist);
+        await m.createTable(favorites);
+        await m.createTable(playStats);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA journal_mode = WAL');
     },

@@ -20,9 +20,9 @@ class PlayerShell extends ConsumerWidget {
     return ListenableBuilder(
       listenable: appRouter.routerDelegate,
       builder: (context, _) {
-        final onPlayer =
-            appRouter.routerDelegate.currentConfiguration.uri.path == '/player';
-        final show = item != null && !onPlayer;
+        final path = appRouter.routerDelegate.currentConfiguration.uri.path;
+        final onPlayer = path == '/player';
+        final show = item != null && !onPlayer && !tabPaths.contains(path);
         if (!show) return child;
         return Column(
           children: [
@@ -43,7 +43,9 @@ class PlayerShell extends ConsumerWidget {
                   kMiniPlayerHeight + MediaQuery.viewPaddingOf(context).bottom,
               child: Overlay(
                 initialEntries: [
-                  OverlayEntry(builder: (_) => const _MiniPlayer()),
+                  OverlayEntry(
+                    builder: (_) => const MiniPlayer(padForNavBar: true),
+                  ),
                 ],
               ),
             ),
@@ -54,8 +56,11 @@ class PlayerShell extends ConsumerWidget {
   }
 }
 
-class _MiniPlayer extends ConsumerWidget {
-  const _MiniPlayer();
+/// Compact now-playing bar. [padForNavBar] when it's the bottom-most element
+/// (detail screens); inside the tab scaffold the NavigationBar does that.
+class MiniPlayer extends ConsumerWidget {
+  const MiniPlayer({super.key, this.padForNavBar = false});
+  final bool padForNavBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,7 +78,7 @@ class _MiniPlayer extends ConsumerWidget {
         onTap: () => appRouter.push('/player'),
         child: Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.viewPaddingOf(context).bottom,
+            bottom: padForNavBar ? MediaQuery.viewPaddingOf(context).bottom : 0,
           ),
           child: SizedBox(
             height: kMiniPlayerHeight,

@@ -5,6 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../domain/library/playlist_logic.dart';
 import '../domain/player/queue_snapshot.dart';
 import '../platform/library_api.g.dart';
 
@@ -21,12 +22,24 @@ import '../platform/library_api.g.dart';
 /// they can also hold state).
 class SpindleAudioHandler extends BaseAudioHandler
     with QueueHandler, SeekHandler {
-  SpindleAudioHandler({required this.artwork, required this.onSnapshot}) {
+  SpindleAudioHandler({
+    required this.artwork,
+    required this.onSnapshot,
+    required this.onPlayed,
+  }) {
     _init();
   }
 
   final ArtworkHostApi artwork;
   final Future<void> Function(QueueSnapshot) onSnapshot;
+
+  /// Called once per track play that counts (see countsAsPlay).
+  final Future<void> Function(String trackId) onPlayed;
+
+  /// Active sleep timer, or null. The UI listens to this.
+  final sleepTimer = ValueNotifier<SleepTimer?>(null);
+  Timer? _sleep;
+  bool _counted = false;
 
   final _player = AudioPlayer(maxSkipsOnError: 3);
   Timer? _saveTimer;
@@ -59,6 +72,14 @@ class SpindleAudioHandler extends BaseAudioHandler
       queue.add([for (final s in seq) s.tag as MediaItem]);
     });
     _player.currentIndexStream.listen((i) {
+      _counted = false;
+      if (sleepTimer.value?.endOfTrack == true &&
+          _lastIndex != null &&
+          i != _lastIndex) {
+        _player.pause();
+        cancelSleepTimer();
+      }
+      _lastIndex = i;
       final q = queue.value;
       if (i == null || i >= q.length) return;
       mediaItem.add(q[i]);
@@ -72,7 +93,20 @@ class SpindleAudioHandler extends BaseAudioHandler
       if (_player.playing) _save();
     });
 
+    _player.positionStream.listen((pos) {
+      final item = mediaItem.value;
+      if (_counted || item == null) return;
+      if (countsAsPlay(pos, item.duration ?? Duration.zero)) {
+        _counted = true;
+        onPlayed(item.id);
+      }
+    });
+
     _player.playerStateStream.listen((s) {
+      if (s.processingState == ProcessingState.completed &&
+          sleepTimer.value?.endOfTrack == true) {
+        cancelSleepTimer();
+      }
       final sw = _ttfa;
       if (sw != null &&
           s.playing &&
@@ -190,6 +224,42 @@ class SpindleAudioHandler extends BaseAudioHandler
   Future<void> moveQueueItem(int from, int to) =>
       _player.moveAudioSource(from, to);
 
+  // ---------------------------------------------------------- sleep timer
+
+  int? _lastIndex;
+
+  /// Pause after [after], fading out over the last 10 s; or, with
+  /// [endOfTrack], when the current song finishes.
+  void setSleepTimer({Duration? after, bool endOfTrack = false}) {
+    cancelSleepTimer();
+    if (endOfTrack) {
+      sleepTimer.value = const SleepTimer(endOfTrack: true);
+      return;
+    }
+    if (after == null) return;
+    final at = DateTime.now().add(after);
+    sleepTimer.value = SleepTimer(at: at);
+    _sleep = Timer(after, _fadeOutAndPause);
+  }
+
+  void cancelSleepTimer() {
+    _sleep?.cancel();
+    _sleep = null;
+    sleepTimer.value = null;
+    _player.setVolume(1);
+  }
+
+  Future<void> _fadeOutAndPause() async {
+    const steps = 20;
+    for (var i = steps; i >= 0; i--) {
+      if (sleepTimer.value == null) return; // cancelled mid-fade
+      await _player.setVolume(i / steps);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    await pause();
+    cancelSleepTimer(); // also restores volume for next time
+  }
+
   // ------------------------------------------------------------- helpers
 
   AudioSource _source(MediaItem m) =>
@@ -276,6 +346,15 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   Future<void> dispose() async {
     _saveTimer?.cancel();
+    _sleep?.cancel();
     await _player.dispose();
   }
+}
+
+/// Either a wall-clock deadline or "stop after this song".
+@immutable
+class SleepTimer {
+  const SleepTimer({this.at, this.endOfTrack = false});
+  final DateTime? at;
+  final bool endOfTrack;
 }
