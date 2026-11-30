@@ -27,6 +27,10 @@ class _LibraryLifecycleState extends ConsumerState<LibraryLifecycle>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     LibraryFlutterApi.setUp(this);
+    // Permission is resolved before runApp, so react to the initial value too.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _onAccess(ref.read(libraryPermissionProvider)),
+    );
   }
 
   @override

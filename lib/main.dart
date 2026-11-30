@@ -3,9 +3,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'app/permissions.dart';
 import 'app/providers.dart';
 import 'core/perf.dart';
 import 'data/db/database.dart';
+import 'platform/library_api.g.dart';
 
 Future<void> main() async {
   Perf.mark('main');
@@ -14,7 +16,10 @@ Future<void> main() async {
   // Open the DB before the first frame: it's needed for the cached library
   // anyway, and lets us apply the saved theme without a flash.
   final db = AppDatabase();
-  final themeId = await db.getValue(kThemeKey);
+  final (themeId, access) = await (
+    db.getValue(kThemeKey),
+    checkLibraryAccess(LibraryHostApi()),
+  ).wait;
   Perf.mark('db-ready');
 
   runApp(
@@ -22,6 +27,7 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(db),
         initialThemeIdProvider.overrideWithValue(themeId),
+        initialLibraryAccessProvider.overrideWithValue(access),
       ],
       child: const SpindleApp(),
     ),

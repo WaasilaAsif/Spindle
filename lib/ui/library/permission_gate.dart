@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/permissions.dart';
 import '../../theme/tokens.dart';
+import '../common/insets.dart';
 
 /// Explains *why* before the system dialog appears (people grant far more
 /// often when they know what it's for), and offers a way out if they said
@@ -19,7 +20,7 @@ class PermissionGate extends ConsumerWidget {
     final blocked = access == LibraryAccess.permanentlyDenied;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+      padding: EdgeInsets.fromLTRB(20, 32, 20, bottomInset(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

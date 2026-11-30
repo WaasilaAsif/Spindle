@@ -20,7 +20,7 @@ import java.io.FileOutputStream
  */
 class ArtworkProvider(private val context: Context) : ArtworkHostApi {
 
-    private val dir: File by lazy { File(context.cacheDir, "art").apply { mkdirs() } }
+    private val dir: File by lazy { File(context.cacheDir, "art2").apply { mkdirs() } }
 
     override fun artworkFor(trackUri: String, albumSourceId: String, sizePx: Long): String? {
         val key = albumSourceId.replace(':', '_') + "_" + sizePx
@@ -46,13 +46,19 @@ class ArtworkProvider(private val context: Context) : ArtworkHostApi {
     }
 
     private fun load(uri: Uri, size: Int): Bitmap? {
+        // System thumbnailer first (fast, cached by MediaStore on Android 10+).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            return try {
-                context.contentResolver.loadThumbnail(uri, Size(size, size), null)
+            try {
+                return context.contentResolver.loadThumbnail(uri, Size(size, size), null)
             } catch (e: Exception) {
-                null // throws when the file has no artwork
+                // Throws for missing art, but also for some valid tags it can't parse
+                // (seen on Samsung with downloaded MP3s) — fall through to the raw picture.
             }
         }
+        return embedded(uri, size)
+    }
+
+    private fun embedded(uri: Uri, size: Int): Bitmap? {
         val mmr = MediaMetadataRetriever()
         try {
             mmr.setDataSource(context, uri)
@@ -66,6 +72,8 @@ class ArtworkProvider(private val context: Context) : ArtworkHostApi {
             return Bitmap.createScaledBitmap(decoded, size, size, true).also {
                 if (it !== decoded) decoded.recycle()
             }
+        } catch (e: Exception) {
+            return null
         } finally {
             mmr.release()
         }

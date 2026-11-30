@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../platform/library_api.g.dart';
 import 'providers.dart';
 
 enum LibraryAccess { unknown, granted, denied, permanentlyDenied }
@@ -9,19 +10,13 @@ enum LibraryAccess { unknown, granted, denied, permanentlyDenied }
 /// READ_MEDIA_AUDIO ("Music and audio"); older versions READ_EXTERNAL_STORAGE.
 class LibraryPermission extends Notifier<LibraryAccess> {
   @override
-  LibraryAccess build() {
-    refresh();
-    return LibraryAccess.unknown;
-  }
+  LibraryAccess build() => ref.read(initialLibraryAccessProvider);
 
-  Future<Permission> _permission() async {
-    final sdk = await ref.read(libraryApiProvider).sdkInt();
-    return sdk >= 33 ? Permission.audio : Permission.storage;
-  }
+  Future<Permission> _permission() =>
+      permissionFor(ref.read(libraryApiProvider));
 
   Future<void> refresh() async {
-    final status = await (await _permission()).status;
-    state = _map(status);
+    state = await checkLibraryAccess(ref.read(libraryApiProvider));
   }
 
   Future<void> request() async {
@@ -41,3 +36,15 @@ class LibraryPermission extends Notifier<LibraryAccess> {
 
 final libraryPermissionProvider =
     NotifierProvider<LibraryPermission, LibraryAccess>(LibraryPermission.new);
+
+Future<Permission> permissionFor(LibraryHostApi api) async =>
+    await api.sdkInt() >= 33 ? Permission.audio : Permission.storage;
+
+/// Called in main() before runApp so the first frame already knows whether to
+/// show the library or the permission screen (no blank → content pop).
+Future<LibraryAccess> checkLibraryAccess(LibraryHostApi api) async =>
+    LibraryPermission._map(await (await permissionFor(api)).status);
+
+final initialLibraryAccessProvider = Provider<LibraryAccess>(
+  (ref) => LibraryAccess.unknown,
+);

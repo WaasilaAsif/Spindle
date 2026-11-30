@@ -8,6 +8,7 @@ import '../../app/router.dart';
 import '../../data/db/database.dart';
 import '../../theme/tokens.dart';
 import '../common/format.dart';
+import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
 import 'permission_gate.dart';
 import 'track_tile.dart';
@@ -182,7 +183,7 @@ class _SongsView extends ConsumerWidget {
           key: const PageStorageKey('songs'),
           itemExtent: t.rowHeight,
           itemCount: songs.length,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: bottomInset(context)),
           itemBuilder: (context, i) =>
               TrackTile(track: songs[i], onTap: () => notYet(context)),
         ),
@@ -210,7 +211,7 @@ class _AlbumsView extends ConsumerWidget {
             interactive: true,
             child: GridView.builder(
               key: const PageStorageKey('albums'),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset(context)),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: cols,
                 crossAxisSpacing: spacing,
@@ -273,7 +274,7 @@ class _ArtistsView extends ConsumerWidget {
           key: const PageStorageKey('artists'),
           itemExtent: 64,
           itemCount: artists.length,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: bottomInset(context)),
           itemBuilder: (context, i) {
             final a = artists[i];
             final name = orUnknown(a.name, 'Unknown artist');
@@ -314,7 +315,7 @@ class _FoldersView extends ConsumerWidget {
           key: const PageStorageKey('folders'),
           itemExtent: 64,
           itemCount: folders.length,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: bottomInset(context)),
           itemBuilder: (context, i) {
             final f = folders[i];
             return ListTile(

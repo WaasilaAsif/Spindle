@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../data/db/database.dart';
 import '../../theme/tokens.dart';
 import '../common/format.dart';
+import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
 import 'library_screen.dart' show notYet;
 import 'track_tile.dart';
@@ -135,7 +136,7 @@ class TrackListScreen extends ConsumerWidget {
               childCount: list.length,
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          SliverToBoxAdapter(child: SizedBox(height: bottomInset(context))),
         ],
       ),
     );
