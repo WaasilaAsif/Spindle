@@ -19,7 +19,6 @@ class PlayerShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasItem = ref.watch(mediaItemProvider).value != null;
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final navHeight = Theme.of(context).navigationBarTheme.height ?? 80;
     return ListenableBuilder(
       listenable: appRouter.routerDelegate,
       builder: (context, _) {
@@ -38,29 +37,12 @@ class PlayerShell extends ConsumerWidget {
                 child: child,
               ),
             ),
-            if (!hide)
-              // The shell sits above the Navigator, so give the bars their
-              // own Overlay: tooltips/ink need one ("No Overlay widget found").
-              SizedBox(
-                height:
-                    (hasItem ? kMiniPlayerHeight : 0) +
-                    navHeight +
-                    MediaQuery.viewPaddingOf(context).bottom,
-                child: Overlay(
-                  // Key on the inputs so the entry is rebuilt when they change.
-                  key: ValueKey((tab, onTabPage, hasItem)),
-                  initialEntries: [
-                    OverlayEntry(
-                      builder: (_) => Column(
-                        children: [
-                          if (hasItem) const MiniPlayer(),
-                          _TabBar(tab: tab, onTabPage: onTabPage),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            // Bars size themselves (no fixed height), so large fonts or a
+            // 3-button system nav bar can't make them overflow.
+            if (!hide) ...[
+              if (hasItem) const MiniPlayer(),
+              _TabBar(tab: tab, onTabPage: onTabPage),
+            ],
           ],
         );
       },
@@ -86,20 +68,24 @@ class _TabBar extends StatelessWidget {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Home',
+            tooltip: '', // tooltips need an Overlay; label is visible
           ),
           NavigationDestination(
             icon: Icon(Icons.library_music_outlined),
             selectedIcon: Icon(Icons.library_music_rounded),
             label: 'Library',
+            tooltip: '', // tooltips need an Overlay; label is visible
           ),
           NavigationDestination(
             icon: Icon(Icons.search_rounded),
             label: 'Search',
+            tooltip: '', // tooltips need an Overlay; label is visible
           ),
           NavigationDestination(
             icon: Icon(Icons.queue_music_outlined),
             selectedIcon: Icon(Icons.queue_music_rounded),
             label: 'Playlists',
+            tooltip: '', // tooltips need an Overlay; label is visible
           ),
         ],
       ),
@@ -181,7 +167,6 @@ class MiniPlayer extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: playing ? 'Pause' : 'Play',
                         iconSize: 30,
                         onPressed: () =>
                             playing ? handler?.pause() : handler?.play(),
@@ -189,12 +174,15 @@ class MiniPlayer extends ConsumerWidget {
                           playing
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
+                          semanticLabel: playing ? 'Pause' : 'Play',
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Next',
                         onPressed: handler?.skipToNext,
-                        icon: const Icon(Icons.skip_next_rounded),
+                        icon: const Icon(
+                          Icons.skip_next_rounded,
+                          semanticLabel: 'Next',
+                        ),
                       ),
                       const SizedBox(width: 4),
                     ],

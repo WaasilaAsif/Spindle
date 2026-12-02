@@ -284,7 +284,8 @@ class _RecentlyPlayed extends ConsumerWidget {
       children: [
         const _SectionTitle('Jump back in'),
         SizedBox(
-          height: size + 48,
+          // Cover + two text lines; grows with the system font size.
+          height: size + 6 + MediaQuery.textScalerOf(context).scale(42),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
