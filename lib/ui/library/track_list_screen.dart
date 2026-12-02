@@ -54,6 +54,9 @@ class TrackListScreen extends ConsumerWidget {
     final list = tracks.value ?? const <Track>[];
     final totalMs = list.fold<int>(0, (a, b) => a + b.durationMs);
     final isAlbum = _kind == _Kind.album;
+    final albumCover = isAlbum
+        ? ref.watch(albumCoverProvider(_key)).value
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -62,8 +65,9 @@ class TrackListScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Edit album',
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () =>
-                  context.push(editRoute([for (final t in list) t.id])),
+              onPressed: () => context.push(
+                editRoute([for (final t in list) t.id], albumKey: _key),
+              ),
             ),
           if (_kind == _Kind.folder)
             PopupMenuButton<String>(
@@ -89,7 +93,7 @@ class TrackListScreen extends ConsumerWidget {
                     ArtThumb(
                       trackUri: list.first.uri,
                       albumSourceId: list.first.albumSourceId,
-                      overridePath: list.first.artOverride,
+                      overridePath: albumCover,
                       size: 128,
                       label: title,
                       radius: t.radiusMd,

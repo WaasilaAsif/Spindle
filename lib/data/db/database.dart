@@ -12,6 +12,12 @@ import 'tables.dart';
 part 'database.g.dart';
 
 /// Summary rows for the grouped library views.
+/// KeyValues key prefix for an album's own cover (see Edits.setAlbumCover).
+const kAlbumCoverPrefix = 'albumCover:';
+
+/// A song's saved cover path; '' means "removed", stored as no override.
+String? coverOrNull(String? path) => path == null || path.isEmpty ? null : path;
+
 class AlbumRow {
   const AlbumRow({
     required this.key,
@@ -126,12 +132,13 @@ class AppDatabase extends _$AppDatabase {
                MAX(year) AS year,
                MIN(uri) AS art_uri,
                MIN(album_source_id) AS album_source_id,
-               MAX(art_override) AS art_override
+               (SELECT value FROM key_values
+                WHERE key = '$kAlbumCoverPrefix' || album_key) AS art_override
         FROM tracks WHERE $_visible
         GROUP BY album_key
         ORDER BY title COLLATE NOCASE
         ''',
-        readsFrom: {tracks},
+        readsFrom: {tracks, keyValues},
       ).watch().map(
         (rows) => [
           for (final r in rows)
@@ -336,7 +343,7 @@ class AppDatabase extends _$AppDatabase {
       year: Value(t.year),
       fingerprint: raw.fingerprint, // raw: move detection ignores edits
       genre: Value(t.genre),
-      artOverride: Value(edit?.artPath),
+      artOverride: Value(coverOrNull(edit?.artPath)),
       missing: const Value(false),
       updatedAtMs: nowMs,
     );

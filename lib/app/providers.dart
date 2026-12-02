@@ -59,6 +59,9 @@ final excludedFoldersProvider = StreamProvider<List<String>>(
 final albumTracksProvider = StreamProvider.family<List<Track>, String>(
   (ref, key) => ref.watch(databaseProvider).watchAlbumTracks(key),
 );
+final albumCoverProvider = StreamProvider.family<String?, String>(
+  (ref, key) => ref.watch(databaseProvider).watchAlbumCover(key),
+);
 final artistTracksProvider = StreamProvider.family<List<Track>, String>(
   (ref, key) => ref.watch(databaseProvider).watchArtistTracks(key),
 );

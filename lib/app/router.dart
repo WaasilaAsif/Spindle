@@ -72,8 +72,10 @@ final appRouter = GoRouter(
     GoRoute(path: '/rewind', builder: (_, _) => const RewindScreen()),
     GoRoute(
       path: '/edit',
-      builder: (_, s) =>
-          EditScreen(trackIds: s.uri.queryParameters['ids']!.split(',')),
+      builder: (_, s) => EditScreen(
+        trackIds: s.uri.queryParameters['ids']!.split(','),
+        albumKey: s.uri.queryParameters['album'],
+      ),
     ),
     GoRoute(
       path: '/genre',
@@ -133,7 +135,11 @@ String playlistRoute(String id) =>
     Uri(path: '/playlist', queryParameters: {'id': id}).toString();
 String smartRoute(SmartList s) =>
     Uri(path: '/smart', queryParameters: {'kind': s.name}).toString();
-String editRoute(List<String> trackIds) =>
-    Uri(path: '/edit', queryParameters: {'ids': trackIds.join(',')}).toString();
+
+/// Edit songs; with [albumKey], the cover is the album's own cover.
+String editRoute(List<String> trackIds, {String? albumKey}) => Uri(
+  path: '/edit',
+  queryParameters: {'ids': trackIds.join(','), 'album': ?albumKey},
+).toString();
 String genreRoute(String name) =>
     Uri(path: '/genre', queryParameters: {'name': name}).toString();

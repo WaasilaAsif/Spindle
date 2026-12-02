@@ -60,7 +60,7 @@ extension Edits on AppDatabase {
               genre: Value(shown.genre),
               albumKey: Value(albumKeyFor(shown)),
               artistKey: Value(artistKeyFor(shown)),
-              artOverride: Value(merged.artPath),
+              artOverride: Value(coverOrNull(merged.artPath)),
               updatedAtMs: Value(now),
             ),
           );
@@ -75,6 +75,26 @@ extension Edits on AppDatabase {
       const TracksCompanion(dateModifiedMs: Value(0), artOverride: Value(null)),
     );
   });
+
+  // ---------------------------------------------------------- album covers
+
+  /// An album's own cover. Separate from song covers: changing it never
+  /// changes what its songs show.
+  Stream<String?> watchAlbumCover(String albumKey) =>
+      (select(keyValues)
+            ..where((k) => k.key.equals('$kAlbumCoverPrefix$albumKey')))
+          .watchSingleOrNull()
+          .map((k) => k?.value);
+
+  Future<String?> albumCover(String albumKey) =>
+      getValue('$kAlbumCoverPrefix$albumKey');
+
+  Future<void> setAlbumCover(String albumKey, String path) =>
+      setValue('$kAlbumCoverPrefix$albumKey', path);
+
+  Future<void> clearAlbumCover(String albumKey) => (delete(
+    keyValues,
+  )..where((k) => k.key.equals('$kAlbumCoverPrefix$albumKey'))).go();
 
   // ---------------------------------------------------------------- genres
 

@@ -18,8 +18,12 @@ import '../widgets/art_thumb.dart';
 /// Edit what Spindle shows for one song, or for every song of an album.
 /// Files are never modified — see Edits in data/db/edits.dart.
 class EditScreen extends ConsumerStatefulWidget {
-  const EditScreen({super.key, required this.trackIds});
+  const EditScreen({super.key, required this.trackIds, this.albumKey});
   final List<String> trackIds;
+
+  /// Set when editing an album: the cover then belongs to the album only,
+  /// and its songs keep their own covers.
+  final String? albumKey;
 
   @override
   ConsumerState<EditScreen> createState() => _EditScreenState();
@@ -32,7 +36,10 @@ class _EditScreenState extends ConsumerState<EditScreen> {
   final _albumArtist = TextEditingController();
   List<String> _genres = [];
   List<String> _knownGenres = [];
+
+  /// Picked cover path; '' = remove the custom cover; null = unchanged.
   String? _newCover;
+  String? _albumCover;
   Track? _first;
   bool _loading = true;
 
@@ -48,6 +55,8 @@ class _EditScreenState extends ConsumerState<EditScreen> {
     final db = ref.read(databaseProvider);
     final rows = await db.tracksByIds(widget.trackIds);
     final known = await db.allGenres();
+    final albumKey = widget.albumKey;
+    final albumCover = albumKey == null ? null : await db.albumCover(albumKey);
     if (!mounted || rows.isEmpty) return;
     final t = rows.first;
     // For an album, only prefill fields that are the same on every song.
@@ -61,6 +70,7 @@ class _EditScreenState extends ConsumerState<EditScreen> {
       _albumArtist.text = common((r) => r.albumArtist);
       _genres = splitGenres(common((r) => r.genre));
       _knownGenres = known;
+      _albumCover = albumCover;
       _loading = false;
     });
   }
@@ -103,21 +113,33 @@ class _EditScreenState extends ConsumerState<EditScreen> {
     }
 
     final genre = joinGenres(_genres);
-    await ref
-        .read(databaseProvider)
-        .saveEdits(
-          widget.trackIds,
-          TrackEdit(
-            title: _many ? null : changed(_title, t.title),
-            artist: changed(_artist, _many ? '' : t.artist),
-            album: changed(_album, _many ? '' : t.album),
-            albumArtist: changed(_albumArtist, _many ? '' : t.albumArtist),
-            genre: (genre == t.genre && !_many) || (_many && genre.isEmpty)
-                ? null
-                : genre,
-            artPath: _newCover,
-          ),
-        );
+    final db = ref.read(databaseProvider);
+    final albumKey = widget.albumKey;
+    await db.saveEdits(
+      widget.trackIds,
+      TrackEdit(
+        title: _many ? null : changed(_title, t.title),
+        artist: changed(_artist, _many ? '' : t.artist),
+        album: changed(_album, _many ? '' : t.album),
+        albumArtist: changed(_albumArtist, _many ? '' : t.albumArtist),
+        genre: (genre == t.genre && !_many) || (_many && genre.isEmpty)
+            ? null
+            : genre,
+        // An album's cover is stored on the album, not on its songs.
+        artPath: albumKey == null ? _newCover : null,
+      ),
+    );
+    if (albumKey != null) {
+      // Renaming the album changes its key; carry the cover along.
+      final newKey = (await db.tracksByIds(widget.trackIds)).first.albumKey;
+      final cover = _newCover ?? _albumCover;
+      if (newKey != albumKey) await db.clearAlbumCover(albumKey);
+      if (cover == null || cover.isEmpty) {
+        await db.clearAlbumCover(newKey);
+      } else {
+        await db.setAlbumCover(newKey, cover);
+      }
+    }
     if (mounted) context.pop();
   }
 
@@ -131,7 +153,9 @@ class _EditScreenState extends ConsumerState<EditScreen> {
       action: 'Reset',
     );
     if (!ok) return;
-    await ref.read(databaseProvider).resetEdits(widget.trackIds);
+    final db = ref.read(databaseProvider);
+    await db.resetEdits(widget.trackIds);
+    if (widget.albumKey case final key?) await db.clearAlbumCover(key);
     ref.read(indexerProvider).scan(); // re-reads just these files
     if (mounted) context.pop();
   }
@@ -167,6 +191,13 @@ class _EditScreenState extends ConsumerState<EditScreen> {
           ),
         );
 
+    final hasCustomCover =
+        coverOrNull(
+          _newCover ??
+              (widget.albumKey != null ? _albumCover : first?.artOverride),
+        ) !=
+        null;
+
     final suggestions = _knownGenres
         .where((g) => !_genres.any((x) => x.toLowerCase() == g.toLowerCase()))
         .take(12)
@@ -191,32 +222,39 @@ class _EditScreenState extends ConsumerState<EditScreen> {
               children: [
                 Row(
                   children: [
-                    _newCover != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(t.radiusMd),
-                            child: Image.file(
-                              File(_newCover!),
-                              width: 96,
-                              height: 96,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : ArtThumb(
-                            trackUri: first.uri,
-                            albumSourceId: first.albumSourceId,
-                            overridePath: first.artOverride,
-                            size: 96,
-                            label: first.album.isEmpty
-                                ? first.title
-                                : first.album,
-                            radius: t.radiusMd,
-                          ),
+                    ArtThumb(
+                      trackUri: first.uri,
+                      albumSourceId: first.albumSourceId,
+                      overridePath: coverOrNull(
+                        _newCover ??
+                            (widget.albumKey != null
+                                ? _albumCover
+                                : first.artOverride),
+                      ),
+                      size: 96,
+                      label: first.album.isEmpty ? first.title : first.album,
+                      radius: t.radiusMd,
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _pickCover,
-                        icon: const Icon(Icons.image_outlined),
-                        label: const Text('Change cover'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _pickCover,
+                            icon: const Icon(Icons.image_outlined),
+                            label: Text(
+                              widget.albumKey != null
+                                  ? 'Change album cover'
+                                  : 'Change cover',
+                            ),
+                          ),
+                          if (hasCustomCover)
+                            TextButton(
+                              onPressed: () => setState(() => _newCover = ''),
+                              child: const Text('Remove custom cover'),
+                            ),
+                        ],
                       ),
                     ),
                   ],

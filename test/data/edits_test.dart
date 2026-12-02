@@ -86,4 +86,19 @@ void main() {
     expect(ev.single.listenedMs, 60000);
     expect(await db.watchListenEvents(5000).first, isEmpty);
   });
+
+  test('album cover is separate from song covers', () async {
+    await db.saveEdits(['a'], const TrackEdit(artPath: '/song.jpg'));
+    final key = (await row()).albumKey;
+    await db.setAlbumCover(key, '/album.jpg');
+    expect((await row()).artOverride, '/song.jpg'); // song untouched
+    expect((await db.watchAlbums().first).single.artOverride, '/album.jpg');
+    expect(await db.albumCover(key), '/album.jpg');
+  });
+
+  test('removing a song cover clears it', () async {
+    await db.saveEdits(['a'], const TrackEdit(artPath: '/song.jpg'));
+    await db.saveEdits(['a'], const TrackEdit(artPath: ''));
+    expect((await row()).artOverride, isNull);
+  });
 }
