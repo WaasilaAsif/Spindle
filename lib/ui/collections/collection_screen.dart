@@ -1,4 +1,3 @@
-import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +6,6 @@ import '../../app/collection_providers.dart';
 import '../../app/providers.dart';
 import '../../data/db/collections.dart';
 import '../../data/db/database.dart';
-import '../../player/player_providers.dart';
 import '../../theme/tokens.dart';
 import '../common/dialogs.dart';
 import '../common/format.dart';
@@ -44,15 +42,6 @@ class CollectionScreen extends ConsumerWidget {
     final tracks = [for (final i in items) i.track];
     final totalMs = tracks.fold<int>(0, (a, b) => a + b.durationMs);
 
-    Future<void> play({required bool shuffle}) async {
-      if (tracks.isEmpty) return;
-      final handler = await ref.read(audioHandlerProvider.future);
-      await handler.setShuffleMode(
-        shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
-      );
-      await ref.read(playerControllerProvider).playTracks(tracks, 0);
-    }
-
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
@@ -76,21 +65,7 @@ class CollectionScreen extends ConsumerWidget {
             style: text.labelSmall,
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              FilledButton.icon(
-                onPressed: tracks.isEmpty ? null : () => play(shuffle: false),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Play'),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: tracks.isEmpty ? null : () => play(shuffle: true),
-                icon: const Icon(Icons.shuffle_rounded),
-                label: const Text('Shuffle'),
-              ),
-            ],
-          ),
+          PlayShuffleButtons(tracks: tracks),
         ],
       ),
     );

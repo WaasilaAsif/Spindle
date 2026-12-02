@@ -1,3 +1,4 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,46 @@ import '../common/dialogs.dart';
 /// Tap = play this list from here. Long-press = song options.
 void playFrom(WidgetRef ref, List<Track> list, int index) =>
     ref.read(playerControllerProvider).playTracks(list, index);
+
+/// Plays [list] from the start, shuffled or in order.
+Future<void> playAll(
+  WidgetRef ref,
+  List<Track> list, {
+  required bool shuffle,
+}) async {
+  if (list.isEmpty) return;
+  final handler = await ref.read(audioHandlerProvider.future);
+  await handler.setShuffleMode(
+    shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+  );
+  await ref.read(playerControllerProvider).playTracks(list, 0);
+}
+
+/// The Play / Shuffle pair shown at the top of albums, playlists etc.
+class PlayShuffleButtons extends ConsumerWidget {
+  const PlayShuffleButtons({super.key, required this.tracks});
+  final List<Track> tracks;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final none = tracks.isEmpty;
+    return Row(
+      children: [
+        FilledButton.icon(
+          onPressed: none ? null : () => playAll(ref, tracks, shuffle: false),
+          icon: const Icon(Icons.play_arrow_rounded),
+          label: const Text('Play'),
+        ),
+        const SizedBox(width: 10),
+        OutlinedButton.icon(
+          onPressed: none ? null : () => playAll(ref, tracks, shuffle: true),
+          icon: const Icon(Icons.shuffle_rounded),
+          label: const Text('Shuffle'),
+        ),
+      ],
+    );
+  }
+}
 
 void _toast(BuildContext context, String msg) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()

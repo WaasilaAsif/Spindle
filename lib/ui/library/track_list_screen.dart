@@ -138,6 +138,12 @@ class TrackListScreen extends ConsumerWidget {
               ),
             ),
           ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: PlayShuffleButtons(tracks: list),
+            ),
+          ),
           SliverFixedExtentList(
             itemExtent: t.rowHeight,
             delegate: SliverChildBuilderDelegate(

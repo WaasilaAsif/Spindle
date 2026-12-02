@@ -66,7 +66,7 @@ ThemeData buildTheme(SpindleTokens t) {
       backgroundColor: t.surface,
       indicatorColor: t.accent.withValues(alpha: 0.18),
       elevation: 0,
-      height: 64,
+      height: 72, // 64 overflowed with labels at large font sizes
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
     ),
     appBarTheme: AppBarTheme(

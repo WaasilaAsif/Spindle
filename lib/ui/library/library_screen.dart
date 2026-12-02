@@ -210,7 +210,9 @@ class _AlbumsView extends ConsumerWidget {
                 crossAxisCount: cols,
                 crossAxisSpacing: spacing,
                 mainAxisSpacing: 20,
-                mainAxisExtent: cell + 52,
+                // Two text lines under the cover; grows with the system font size.
+                mainAxisExtent:
+                    cell + 8 + MediaQuery.textScalerOf(context).scale(46),
               ),
               itemCount: albums.length,
               itemBuilder: (context, i) {

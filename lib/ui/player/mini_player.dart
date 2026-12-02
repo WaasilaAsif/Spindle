@@ -8,47 +8,59 @@ import '../widgets/art_thumb.dart';
 
 const kMiniPlayerHeight = 64.0;
 
-/// Wraps every screen: content on top, mini player pinned above the system
-/// navigation bar whenever something is loaded (hidden on Now Playing).
+/// Wraps every screen: content on top, then the mini player and the tab bar,
+/// pinned to the bottom. They sit outside the Navigator, so they stay still
+/// while pages slide in and out (hidden on Now Playing and while typing).
 class PlayerShell extends ConsumerWidget {
   const PlayerShell({super.key, required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final item = ref.watch(mediaItemProvider).value;
+    final hasItem = ref.watch(mediaItemProvider).value != null;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final navHeight = Theme.of(context).navigationBarTheme.height ?? 80;
     return ListenableBuilder(
       listenable: appRouter.routerDelegate,
       builder: (context, _) {
         final path = appRouter.routerDelegate.currentConfiguration.uri.path;
-        final onPlayer = path == '/player';
-        final show = item != null && !onPlayer && !tabPaths.contains(path);
-        if (!show) return child;
+        // Keep the same tree shape when hidden so pages keep their state.
+        final hide = path == '/player' || typing;
+        final tab = tabIndexFor(path);
+        final onTabPage = tabOrder.contains(path);
         return Column(
           children: [
-            // Content no longer needs to clear the nav bar: the mini player does.
+            // The bars below clear the system nav bar, so content needn't.
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
-                removeBottom: true,
+                removeBottom: !hide,
                 child: child,
               ),
             ),
-            // The shell sits above the Navigator, so give the mini player its
-            // own Overlay — tooltips/ink need one ("No Overlay widget found").
-            // The entry reads the current song from providers, so it never
-            // needs rebuilding.
-            SizedBox(
-              height:
-                  kMiniPlayerHeight + MediaQuery.viewPaddingOf(context).bottom,
-              child: Overlay(
-                initialEntries: [
-                  OverlayEntry(
-                    builder: (_) => const MiniPlayer(padForNavBar: true),
-                  ),
-                ],
+            if (!hide)
+              // The shell sits above the Navigator, so give the bars their
+              // own Overlay: tooltips/ink need one ("No Overlay widget found").
+              SizedBox(
+                height:
+                    (hasItem ? kMiniPlayerHeight : 0) +
+                    navHeight +
+                    MediaQuery.viewPaddingOf(context).bottom,
+                child: Overlay(
+                  // Key on the inputs so the entry is rebuilt when they change.
+                  key: ValueKey((tab, onTabPage, hasItem)),
+                  initialEntries: [
+                    OverlayEntry(
+                      builder: (_) => Column(
+                        children: [
+                          if (hasItem) const MiniPlayer(),
+                          _TabBar(tab: tab, onTabPage: onTabPage),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
           ],
         );
       },
@@ -56,11 +68,48 @@ class PlayerShell extends ConsumerWidget {
   }
 }
 
-/// Compact now-playing bar. [padForNavBar] when it's the bottom-most element
-/// (detail screens); inside the tab scaffold the NavigationBar does that.
+class _TabBar extends StatelessWidget {
+  const _TabBar({required this.tab, required this.onTabPage});
+  final int tab;
+  final bool onTabPage;
+
+  @override
+  Widget build(BuildContext context) {
+    // Cap font scaling here so large system fonts can't overflow the bar.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => goTab(i, onTabPage: onTabPage),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.library_music_outlined),
+            selectedIcon: Icon(Icons.library_music_rounded),
+            label: 'Library',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.search_rounded),
+            label: 'Search',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.queue_music_outlined),
+            selectedIcon: Icon(Icons.queue_music_rounded),
+            label: 'Playlists',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact now-playing bar, shown above the tab bar.
 class MiniPlayer extends ConsumerWidget {
-  const MiniPlayer({super.key, this.padForNavBar = false});
-  final bool padForNavBar;
+  const MiniPlayer({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,10 +125,8 @@ class MiniPlayer extends ConsumerWidget {
       color: t.surfaceRaised,
       child: InkWell(
         onTap: () => appRouter.push('/player'),
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: padForNavBar ? MediaQuery.viewPaddingOf(context).bottom : 0,
-          ),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15, // two text lines must fit in 64 px
           child: SizedBox(
             height: kMiniPlayerHeight,
             child: Column(
