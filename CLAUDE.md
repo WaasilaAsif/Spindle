@@ -75,7 +75,7 @@ android/app/src/main/kotlin/io/github/waasilaasif/spindle/  native code
 - [x] M0 setup & skeleton
 - [x] M1 library: scanner, DB, indexer, songs/albums/artists/folders views, art thumbnails, exclusions
 - [x] M2 playback core: queue, shuffle/repeat, gapless, media notification, focus, noisy, resume, battery help
-- [ ] M3 look: player screen, Minimal + Dark streaming presets, album-art accent, motion
+- [x] M3 look: player screen, Minimal + Dark streaming presets, album-art accent, motion
   - Owner feedback: UI "too plain". Minimal·Dark is now Ink & Rose (owner pick, 2026-12-03); Ink & Sky kept as an extra preset;
     other presets liked. Navigation should be easier (consider bottom nav).
 - [x] M4 organise (+ tag/cover edits inside Spindle, genres as tags, Rewind stats): playlists, M3U8, favourites/recent/most played, FTS search, sleep timer,

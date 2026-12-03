@@ -104,3 +104,8 @@ Settings → Theme → **Night Stream**, then open Now Playing.
 - [ ] Settings → Look → **Home greetings**: set your own text for one part of the day,
       Save → Home shows it at that time. Blank fields keep the default.
 - [ ] Long-press the greeting on Home opens the same editor. **Reset all** restores defaults.
+
+## 10. Tab switching
+
+- [ ] Tapping Home / Library / Search / Playlists: the new tab fades in with a slight
+      zoom instead of snapping. Each tab still keeps its scroll position.

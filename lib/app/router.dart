@@ -11,6 +11,7 @@ import '../ui/player/now_playing_screen.dart';
 import '../ui/rewind/rewind_screen.dart';
 import '../ui/search/search_screen.dart';
 import '../ui/settings/settings_screen.dart';
+import '../theme/tokens.dart';
 import 'collection_providers.dart';
 
 /// Top-level tabs, in bottom-bar order.
@@ -24,8 +25,12 @@ final appRouter = GoRouter(
     GoRoute(path: '/', redirect: (_, _) => '/home'),
     // go_router note: StatefulShellRoute keeps one Navigator per tab (like a
     // back stack per tab), so switching tabs keeps scroll position/history.
-    StatefulShellRoute.indexedStack(
+    StatefulShellRoute(
       builder: (_, _, shell) => _TabsScaffold(shell: shell),
+      // Like indexedStack (tabs keep their state), but the incoming tab
+      // fades and settles in instead of snapping.
+      navigatorContainerBuilder: (_, shell, children) =>
+          _FadeThroughTabs(index: shell.currentIndex, children: children),
       branches: [
         _branch('/home', const HomeScreen()),
         _branch('/library', const LibraryScreen()),
@@ -163,3 +168,60 @@ String editRoute(List<String> trackIds, {String? albumKey}) => Uri(
 ).toString();
 String genreRoute(String name) =>
     Uri(path: '/genre', queryParameters: {'name': name}).toString();
+
+/// Keeps every tab alive (like IndexedStack) and fades the selected one in
+/// with a slight scale — Material's "fade through". Each child always gets
+/// the same wrapper widgets, so switching never rebuilds a tab's state.
+class _FadeThroughTabs extends StatefulWidget {
+  const _FadeThroughTabs({required this.index, required this.children});
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_FadeThroughTabs> createState() => _FadeThroughTabsState();
+}
+
+class _FadeThroughTabsState extends State<_FadeThroughTabs>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(_FadeThroughTabs old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    _c.duration = t.motionMedium; // zero with "Remove animations"
+    final fade = CurvedAnimation(parent: _c, curve: t.curve);
+    final scale = Tween(begin: 0.97, end: 1.0).animate(fade);
+    const still = AlwaysStoppedAnimation(1.0);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          Offstage(
+            offstage: i != widget.index,
+            child: TickerMode(
+              enabled: i == widget.index,
+              child: FadeTransition(
+                opacity: i == widget.index ? fade : still,
+                child: ScaleTransition(
+                  scale: i == widget.index ? scale : still,
+                  child: widget.children[i],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
