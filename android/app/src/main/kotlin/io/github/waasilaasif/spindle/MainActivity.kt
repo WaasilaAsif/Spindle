@@ -20,6 +20,7 @@ class MainActivity : AudioServiceActivity() {
         val d = DocumentsHandler(this)
         documents = d
         DocumentsHostApi.setUp(messenger, d)
+        SpatialEffects.init(applicationContext)
         EffectsHostApi.setUp(messenger, SpatialEffects)
     }
 

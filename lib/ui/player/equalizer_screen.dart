@@ -240,15 +240,17 @@ class _SpatialSection extends ConsumerWidget {
           ValueListenableBuilder(
             valueListenable: handler.effectsSupport,
             builder: (context, sup, _) {
-              final missing = [
-                if (sup != null && !sup.surround) '3D surround',
-                if (sup != null && !sup.room) 'room ambience',
+              final notes = [
+                if (sup != null && !sup.surround)
+                  "3D surround isn't active on this output. Try headphones.",
+                if (sup != null && !sup.room)
+                  "This phone doesn't offer room ambience.",
               ];
-              if (missing.isEmpty) return const SizedBox.shrink();
+              if (notes.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text(
-                  "This phone doesn't offer ${missing.join(' or ')}.",
+                  notes.join(' '),
                   style: text.bodySmall?.copyWith(color: t.inkMuted),
                 ),
               );

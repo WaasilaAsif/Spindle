@@ -496,41 +496,50 @@ class _SleepButton extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('Sleep timer'),
-              subtitle: current == null ? null : Text(remaining()),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: const Text('Sleep timer'),
+                  subtitle: current == null ? null : Text(remaining()),
+                ),
+                for (final m in const [15, 30, 45, 60])
+                  ListTile(
+                    leading: const Icon(Icons.timer_outlined),
+                    title: Text('$m minutes'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      handler.setSleepTimer(after: Duration(minutes: m));
+                    },
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.music_off_outlined),
+                  title: const Text('End of this song'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    handler.setSleepTimer(endOfTrack: true);
+                  },
+                ),
+                if (current != null)
+                  ListTile(
+                    leading: const Icon(Icons.close_rounded),
+                    title: const Text('Turn off timer'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      handler.cancelSleepTimer();
+                    },
+                  ),
+              ],
             ),
-            for (final m in const [15, 30, 45, 60])
-              ListTile(
-                leading: const Icon(Icons.timer_outlined),
-                title: Text('$m minutes'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  handler.setSleepTimer(after: Duration(minutes: m));
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.music_off_outlined),
-              title: const Text('End of this song'),
-              onTap: () {
-                Navigator.pop(sheet);
-                handler.setSleepTimer(endOfTrack: true);
-              },
-            ),
-            if (current != null)
-              ListTile(
-                leading: const Icon(Icons.close_rounded),
-                title: const Text('Turn off timer'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  handler.cancelSleepTimer();
-                },
-              ),
-          ],
+          ),
         ),
       ),
     );

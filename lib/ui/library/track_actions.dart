@@ -72,80 +72,93 @@ void showTrackActions(
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    // Scroll-controlled + scrollable body: with a large system font the
+    // options are taller than the default sheet height (9/16 of the screen).
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (sheet) => SafeArea(
       child: Consumer(
         builder: (context, ref, _) {
           final fav = ref.watch(isFavoriteProvider(track.id)).value ?? false;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text(
-                  track.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  track.artist.isEmpty ? 'Unknown artist' : track.artist,
-                ),
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    title: Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      track.artist.isEmpty ? 'Unknown artist' : track.artist,
+                    ),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: Icon(
+                      fav
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                    ),
+                    title: Text(
+                      fav ? 'Remove from favourites' : 'Add to favourites',
+                    ),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      db.toggleFavorite(track.id);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Edit info'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      context.push(editRoute([track.id]));
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.playlist_add_rounded),
+                    title: const Text('Add to playlist…'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      showAddToPlaylist(context, ref, [track.id]);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.playlist_play_rounded),
+                    title: const Text('Play next'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      player.playNext(track);
+                      _toast(context, 'Playing next');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.queue_music_rounded),
+                    title: const Text('Add to queue'),
+                    onTap: () {
+                      Navigator.pop(sheet);
+                      player.addToQueue(track);
+                      _toast(context, 'Added to queue');
+                    },
+                  ),
+                  if (onRemoveFromPlaylist != null)
+                    ListTile(
+                      leading: const Icon(Icons.remove_circle_outline_rounded),
+                      title: const Text('Remove from this playlist'),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        onRemoveFromPlaylist();
+                      },
+                    ),
+                ],
               ),
-              const Divider(),
-              ListTile(
-                leading: Icon(
-                  fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                ),
-                title: Text(
-                  fav ? 'Remove from favourites' : 'Add to favourites',
-                ),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  db.toggleFavorite(track.id);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit info'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  context.push(editRoute([track.id]));
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.playlist_add_rounded),
-                title: const Text('Add to playlist…'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  showAddToPlaylist(context, ref, [track.id]);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.playlist_play_rounded),
-                title: const Text('Play next'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  player.playNext(track);
-                  _toast(context, 'Playing next');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.queue_music_rounded),
-                title: const Text('Add to queue'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  player.addToQueue(track);
-                  _toast(context, 'Added to queue');
-                },
-              ),
-              if (onRemoveFromPlaylist != null)
-                ListTile(
-                  leading: const Icon(Icons.remove_circle_outline_rounded),
-                  title: const Text('Remove from this playlist'),
-                  onTap: () {
-                    Navigator.pop(sheet);
-                    onRemoveFromPlaylist();
-                  },
-                ),
-            ],
+            ),
           );
         },
       ),
