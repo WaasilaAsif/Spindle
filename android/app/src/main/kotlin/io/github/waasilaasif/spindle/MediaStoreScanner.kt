@@ -40,23 +40,38 @@ class MediaStoreScanner(
 
     override fun sdkInt(): Long = Build.VERSION.SDK_INT.toLong()
 
+    /** Music in folders the user added (Settings → Added folders). */
+    private val folders = FolderSource(context)
+
     override fun queryStamps(): List<StampMsg> {
         val out = ArrayList<StampMsg>(4096)
-        val projection = arrayOf(Media._ID, Media.DATE_MODIFIED, Media.SIZE)
+        // Paths are only needed to skip duplicates when folders were added.
+        val withPaths = folders.folders().isNotEmpty() &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val known = HashSet<String>()
+        val projection = if (withPaths) {
+            arrayOf(Media._ID, Media.DATE_MODIFIED, Media.SIZE,
+                Media.VOLUME_NAME, Media.RELATIVE_PATH, Media.DISPLAY_NAME)
+        } else {
+            arrayOf(Media._ID, Media.DATE_MODIFIED, Media.SIZE)
+        }
         context.contentResolver.query(collection, projection, selection, null, null)?.use { c ->
             val id = c.getColumnIndexOrThrow(Media._ID)
             val mod = c.getColumnIndexOrThrow(Media.DATE_MODIFIED)
             val size = c.getColumnIndexOrThrow(Media.SIZE)
             while (c.moveToNext()) {
                 out.add(StampMsg("ms:${c.getLong(id)}", c.getLong(mod) * 1000L, c.getLong(size)))
+                if (withPaths) known += FolderSource.mediaStoreKey(c.str(3), c.str(4), c.str(5))
             }
         }
+        out += folders.stamps(known)
         return out
     }
 
     override fun queryTracks(sourceIds: List<String>): List<TrackMsg> {
-        val ids = sourceIds.mapNotNull { it.removePrefix("ms:").toLongOrNull() }
-        val out = ArrayList<TrackMsg>(ids.size)
+        val (saf, ms) = sourceIds.partition { it.startsWith("saf:") }
+        val ids = ms.mapNotNull { it.removePrefix("ms:").toLongOrNull() }
+        val out = ArrayList<TrackMsg>(sourceIds.size)
         // SQLite limits bound parameters (999 on old versions), so chunk.
         for (chunk in ids.chunked(500)) {
             val placeholders = chunk.joinToString(",") { "?" }
@@ -65,6 +80,7 @@ class MediaStoreScanner(
                 collection, projection(), "${Media._ID} IN ($placeholders)", args, null,
             )?.use { c -> readTracks(c, out) }
         }
+        out += folders.tracks(saf)
         return out
     }
 

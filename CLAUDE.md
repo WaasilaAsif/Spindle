@@ -78,7 +78,7 @@ android/app/src/main/kotlin/io/github/waasilaasif/spindle/  native code
 - [ ] M3 look: player screen, Minimal + Dark streaming presets, album-art accent, motion
   - Owner feedback: UI "too plain"; dislikes Minimal·Dark palette (graphite + orange/amber) — rework it;
     other presets liked. Navigation should be easier (consider bottom nav).
-- [ ] M4 organise: playlists, M3U8, favourites/recent/most played, FTS search, sleep timer,
+- [x] M4 organise (+ tag/cover edits inside Spindle, genres as tags, Rewind stats): playlists, M3U8, favourites/recent/most played, FTS search, sleep timer,
   SAF "add folder" for folders MediaStore misses (moved from M1)
 - [ ] M5 sound: equalizer, crossfade toggle (two-player mode; off = true gapless)
 - [ ] M6 extraction: video picker, MediaExtractor+MediaMuxer remux, MediaCodec fallback, progress

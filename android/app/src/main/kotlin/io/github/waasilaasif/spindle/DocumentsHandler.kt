@@ -47,6 +47,34 @@ class DocumentsHandler(private val activity: Activity) : DocumentsHostApi {
         return true
     }
 
+    override suspend fun addFolder(): FolderMsg? {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+            )
+        }
+        val tree = pick(intent, REQUEST_FOLDER) ?: return null
+        // Keep access after restarts; Android lists it in persistedUriPermissions.
+        activity.contentResolver.takePersistableUriPermission(
+            tree, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+        return FolderMsg(tree.toString(), FolderSource.labelOf(tree))
+    }
+
+    override fun addedFolders(): List<FolderMsg> =
+        FolderSource(activity).folders().map { FolderMsg(it.toString(), FolderSource.labelOf(it)) }
+
+    override fun removeFolder(uri: String) {
+        try {
+            activity.contentResolver.releasePersistableUriPermission(
+                Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (e: SecurityException) {
+            // Already gone.
+        }
+    }
+
     private suspend fun pick(intent: Intent, code: Int): Uri? {
         pending?.complete(null) // only one picker at a time
         val d = CompletableDeferred<Uri?>()
@@ -57,7 +85,7 @@ class DocumentsHandler(private val activity: Activity) : DocumentsHostApi {
 
     /** Called from MainActivity.onActivityResult; true if it was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_OPEN && requestCode != REQUEST_SAVE) return false
+        if (requestCode !in listOf(REQUEST_OPEN, REQUEST_SAVE, REQUEST_FOLDER)) return false
         val d = pending ?: return true
         pending = null
         d.complete(if (resultCode == Activity.RESULT_OK) data?.data else null)
@@ -83,6 +111,7 @@ class DocumentsHandler(private val activity: Activity) : DocumentsHostApi {
     companion object {
         private const val REQUEST_OPEN = 4101
         private const val REQUEST_SAVE = 4102
+        private const val REQUEST_FOLDER = 4103
         private const val MAX_BYTES = 4 * 1024 * 1024 // playlists are tiny
     }
 }

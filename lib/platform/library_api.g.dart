@@ -313,6 +313,48 @@ class TrackMsg {
   }
 }
 
+class FolderMsg {
+  FolderMsg({required this.uri, required this.label});
+
+  String uri;
+
+  String label;
+
+  List<Object?> _toList() {
+    return <Object?>[uri, label];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FolderMsg decode(Object result) {
+    result as List<Object?>;
+    return FolderMsg(uri: result[0]! as String, label: result[1]! as String);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FolderMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(uri, other.uri) && _deepEquals(label, other.label);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FolderMsg(uri: $uri, label: $label)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -326,6 +368,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is TrackMsg) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
+    } else if (value is FolderMsg) {
+      buffer.putUint8(131);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -338,6 +383,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return StampMsg.decode(readValue(buffer)!);
       case 130:
         return TrackMsg.decode(readValue(buffer)!);
+      case 131:
+        return FolderMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -592,5 +639,64 @@ class DocumentsHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as bool;
+  }
+
+  /// Lets the user pick a music folder and keeps read access to it across
+  /// restarts. Returns null if cancelled.
+  Future<FolderMsg?> addFolder() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.spindle.DocumentsHostApi.addFolder$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as FolderMsg?;
+  }
+
+  /// Folders added with [addFolder] that still have access.
+  Future<List<FolderMsg>> addedFolders() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.spindle.DocumentsHostApi.addedFolders$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<FolderMsg>();
+  }
+
+  /// Gives up access to a folder; its songs leave the library on next scan.
+  Future<void> removeFolder(String uri) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.spindle.DocumentsHostApi.removeFolder$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[uri],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 }

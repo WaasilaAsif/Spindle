@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../app/providers.dart';
 import '../../data/library/indexer.dart';
 import '../../theme/presets.dart';
+import '../../platform/library_api.g.dart';
 import '../../theme/tokens.dart';
 
 final _minDurationProvider = FutureProvider<int>((ref) async {
@@ -103,6 +104,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
           ],
+          const _AddedFolders(),
           ListTile(
             title: const Text('Rescan library'),
             subtitle: Text(_statusText(status)),
@@ -178,5 +180,57 @@ class SettingsScreen extends ConsumerWidget {
     return 'Last scan ${s.lastDurationMs} ms · '
         '${d.inserts.length} added, ${d.updates.length} updated, '
         '${d.markMissing.length + d.removeFiltered.length} removed';
+  }
+}
+
+final _addedFoldersProvider = FutureProvider<List<FolderMsg>>(
+  (ref) => ref.watch(documentsApiProvider).addedFolders(),
+);
+
+/// Folders added through the system folder picker, for music the phone's
+/// media index misses (e.g. folders with a .nomedia file).
+class _AddedFolders extends ConsumerWidget {
+  const _AddedFolders();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final folders = ref.watch(_addedFoldersProvider).value ?? const [];
+    final api = ref.read(documentsApiProvider);
+
+    Future<void> changed() async {
+      ref.invalidate(_addedFoldersProvider);
+      await ref.read(indexerProvider).scan();
+    }
+
+    return Column(
+      children: [
+        ListTile(
+          title: const Text('Add a music folder'),
+          subtitle: const Text(
+            "For songs that don't show up on their own, e.g. in folders "
+            'other apps keep hidden.',
+          ),
+          trailing: const Icon(Icons.create_new_folder_outlined),
+          onTap: () async {
+            final added = await api.addFolder();
+            if (added != null) await changed();
+          },
+        ),
+        for (final f in folders)
+          ListTile(
+            contentPadding: const EdgeInsets.only(left: 32, right: 8),
+            leading: Icon(Icons.folder_special_outlined, color: t.inkMuted),
+            title: Text(f.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+            trailing: TextButton(
+              onPressed: () async {
+                await api.removeFolder(f.uri);
+                await changed();
+              },
+              child: const Text('Remove'),
+            ),
+          ),
+      ],
+    );
   }
 }

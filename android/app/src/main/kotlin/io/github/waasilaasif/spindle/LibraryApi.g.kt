@@ -350,6 +350,47 @@ data class TrackMsg (
     return "TrackMsg(sourceId=$sourceId, uri=$uri, folder=$folder, fileName=$fileName, title=$title, artist=$artist, album=$album, albumArtist=$albumArtist, albumSourceId=$albumSourceId, durationMs=$durationMs, sizeBytes=$sizeBytes, mimeType=$mimeType, dateAddedMs=$dateAddedMs, dateModifiedMs=$dateModifiedMs, trackNumber=$trackNumber, discNumber=$discNumber, year=$year, genre=$genre)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class FolderMsg (
+  val uri: String,
+  val label: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FolderMsg {
+      val uri = pigeonVar_list[0] as String
+      val label = pigeonVar_list[1] as String
+      return FolderMsg(uri, label)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      uri,
+      label,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FolderMsg
+    return LibraryApiPigeonUtils.deepEquals(this.uri, other.uri) && LibraryApiPigeonUtils.deepEquals(this.label, other.label)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.uri)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.label)
+    return result
+  }
+  override fun toString(): String {
+    return "FolderMsg(uri=$uri, label=$label)"
+  }
+}
 private open class LibraryApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -363,6 +404,11 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
           TrackMsg.fromList(it)
         }
       }
+      131.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FolderMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -374,6 +420,10 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
       }
       is TrackMsg -> {
         stream.write(130)
+        writeValue(stream, value.toList())
+      }
+      is FolderMsg -> {
+        stream.write(131)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -566,6 +616,15 @@ interface DocumentsHostApi {
   suspend fun openTextDocument(mimeTypes: List<String>): String?
   /** Asks where to save [content]; false if the user cancelled. */
   suspend fun saveTextDocument(fileName: String, mimeType: String, content: String): Boolean
+  /**
+   * Lets the user pick a music folder and keeps read access to it across
+   * restarts. Returns null if cancelled.
+   */
+  suspend fun addFolder(): FolderMsg?
+  /** Folders added with [addFolder] that still have access. */
+  fun addedFolders(): List<FolderMsg>
+  /** Gives up access to a folder; its songs leave the library on next scan. */
+  fun removeFolder(uri: String)
 
   companion object {
     /** The codec used by DocumentsHostApi. */
@@ -611,6 +670,56 @@ interface DocumentsHostApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.DocumentsHostApi.addFolder$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.addFolder())
+              } catch (exception: Throwable) {
+                LibraryApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.DocumentsHostApi.addedFolders$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.addedFolders())
+            } catch (exception: Throwable) {
+              LibraryApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.DocumentsHostApi.removeFolder$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val uriArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.removeFolder(uriArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              LibraryApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

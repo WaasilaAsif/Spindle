@@ -104,4 +104,21 @@ abstract class DocumentsHostApi {
   /// Asks where to save [content]; false if the user cancelled.
   @async
   bool saveTextDocument(String fileName, String mimeType, String content);
+
+  /// Lets the user pick a music folder and keeps read access to it across
+  /// restarts. Returns null if cancelled.
+  @async
+  FolderMsg? addFolder();
+
+  /// Folders added with [addFolder] that still have access.
+  List<FolderMsg> addedFolders();
+
+  /// Gives up access to a folder; its songs leave the library on next scan.
+  void removeFolder(String uri);
+}
+
+class FolderMsg {
+  FolderMsg(this.uri, this.label);
+  String uri;
+  String label;
 }
