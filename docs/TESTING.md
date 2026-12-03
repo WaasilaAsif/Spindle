@@ -1,0 +1,43 @@
+# Phone test to-dos
+
+Features that are built but not yet tried on the phone. Tick a box when it
+works; if something fails, note what you saw under the item.
+
+Run the app: `cd D:\notify; D:\dev\flutter\bin\flutter.bat run`
+
+## 1. Add a music folder (SAF) — commit 8d13172
+
+Setup: make a folder, e.g. `Music/Hidden`, put one or two MP3s in it, and add
+an empty file named `.nomedia` there (Android's media index then ignores it).
+
+- [ ] Before adding: the songs in `Music/Hidden` do **not** appear in Songs.
+- [ ] Settings → Library → **Add a music folder** opens the system folder picker.
+- [ ] Pick `Music/Hidden` → **Use this folder** → **Allow**. The folder shows in the list.
+- [ ] Its songs now appear in Songs, with title/artist/album from their tags.
+- [ ] They also appear under Albums, Artists and Folders; embedded cover art shows.
+- [ ] They play, and seek works.
+- [ ] Close the app fully and reopen: the folder and its songs are still there.
+- [ ] Add a folder that is **already** indexed normally (e.g. `Music`): no song appears twice.
+- [ ] Tap **Remove** on the folder: its songs leave the library; the files are untouched.
+- [ ] Cancel the picker without choosing: nothing happens, no error.
+
+## 2. M3U8 playlist import / export — commit 6a4be79
+
+- [ ] Open a playlist with a few songs → ⋮ → **Export as .m3u8** → save to Downloads.
+- [ ] Open the saved file in a text editor/file viewer: starts with `#EXTM3U`,
+      one `#EXTINF` line + a `/storage/emulated/0/...` path per song.
+- [ ] Playlists → **Import playlist file** → pick that file. The name field is prefilled.
+- [ ] Toast says "Imported N of N songs" and the new playlist opens in the same order.
+- [ ] Import a playlist made elsewhere (PC player, other app, or edit the paths
+      to e.g. `D:\Music\...`): songs still match by file name / artist - title.
+- [ ] A file whose songs aren't on the phone: toast reports how many were missing, no crash.
+- [ ] An empty playlist: ⋮ → Export is greyed out.
+
+## 3. Album covers separate from song covers — commit 07600a0
+
+- [ ] Open an album → edit (pencil) → **Change album cover** → pick an image → Save.
+- [ ] The album's header and its tile in Albums show the new cover.
+- [ ] The songs inside still show their **own** covers (in the list, mini player, notification).
+- [ ] Edit one song → **Change cover**: only that song changes.
+- [ ] Album edit → **Remove custom cover**: album goes back to its original art.
+- [ ] Edit album name/artist and change the cover in the same save: the cover follows the renamed album.

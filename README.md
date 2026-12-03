@@ -9,19 +9,27 @@ Ad-free, open-source music player for the audio files already on your phone.
 
 ## Features
 
-Early development: the library works; playback is the next milestone.
+Early development (phase 1: Android). Working today:
 
-- [x] Library: songs, albums, artists, folders
-- [ ] Background playback with lock-screen and headphone controls
-- [ ] Queue
-- [ ] Shuffle/repeat
-- [ ] Gapless playback
-- [ ] Optional crossfade
-- [ ] Equalizer
-- [ ] Sleep timer
-- [ ] Playlists (M3U8)
-- [ ] Search
+- [x] Library: songs, albums, artists, folders, genres; exclude folders and short clips
+- [x] Add music folders Android's media index misses (e.g. folders with `.nomedia`)
+- [x] Background playback with notification, lock-screen and headphone controls
+- [x] Queue, shuffle/repeat, gapless playback, resume where you left off (paused)
+- [x] Playlists, with M3U8 import and export
+- [x] Favourites, Recently added, Most played
+- [x] Search
+- [x] Sleep timer
+- [x] Edit song info and covers inside Spindle (album covers kept separate)
+- [x] Rewind: your listening stats, stored only on the phone
+- [x] Themes: Minimal (light/dark) and Night Stream
+
+Coming next:
+
+- [ ] Redesigned look: richer player screen, album-art colours, motion
+- [ ] Equalizer and optional crossfade
 - [ ] Extract audio from local videos without re-encoding
+
+Testing status of recent features: [docs/TESTING.md](docs/TESTING.md).
 
 ## Build from source
 1. Install Flutter stable 3.50+ and Android Studio (Android SDK 36).
@@ -50,7 +58,8 @@ Minimum Android 8.0 (API 26).
 - `lib/data`: database and indexer
 - `lib/ui`: screens
 - `lib/theme`: design tokens
-- `android/`: Kotlin scanner
+- `lib/player`: playback engine
+- `android/`: Kotlin media scanner, added-folder reader, file picker
 - `pigeons/`: platform channel definitions
 
 ## Contributing
