@@ -63,7 +63,7 @@ abstract final class Presets {
     useArtAccent: true,
   );
 
-  /// Dense, art-forward, near-black with an electric violet accent.
+  /// Dense, art-forward, near-black with a bright emerald accent.
   static const streamingDark = SpindleTokens(
     id: 'streaming-dark',
     name: 'Night Stream',
@@ -74,8 +74,8 @@ abstract final class Presets {
     ink: Color(0xFFF5F5F7),
     inkMuted: Color(0xFFA6A6B0),
     inkFaint: Color(0xFF64646E),
-    accent: Color(0xFF8B7BFF),
-    onAccent: Color(0xFF0D0A24),
+    accent: Color(0xFF50C878), // emerald, owner's pick
+    onAccent: Color(0xFF04170C),
     divider: Color(0x14FFFFFF),
     radiusSm: 8,
     radiusMd: 14,
