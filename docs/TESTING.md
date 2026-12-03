@@ -66,7 +66,7 @@ an empty file named `.nomedia` there (Android's media index then ignores it).
       with a thin progress line along its bottom.
 - [ ] Opening/closing Now Playing still animates the cover smoothly.
 - [ ] **Home**: greeting in bold; "Now playing" / "Continue listening" label; quick
-      tiles have round tinted icons; Rewind card is a bold accent gradient with readable text.
+      tiles have round tinted icons; Rewind card is a matte rose tint (not glossy), a bit shorter, with light text.
 - [ ] Check all of this in Minimal · Light too (text readable, nothing washed out).
 - [ ] Large system font: nothing overflows on Home, mini player or Now Playing.
 
