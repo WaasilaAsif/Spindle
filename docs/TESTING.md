@@ -110,7 +110,7 @@ Settings → Theme → **Night Stream**, then open Now Playing.
 - [ ] Tapping Home / Library / Search / Playlists: the new tab fades in with a slight
       zoom instead of snapping. Each tab still keeps its scroll position.
 
-## 11. Equalizer (M5)
+## 11. Equalizer (M5) — passed on phone 2026-12-04
 
 Open it from Settings → Playback → **Equalizer**, or the wave icon on Now Playing.
 
@@ -123,7 +123,7 @@ Open it from Settings → Playback → **Equalizer**, or the wave icon on Now Pl
 - [ ] Close and reopen the app, play a song: your equalizer setting is still applied.
 - [ ] Works with Bluetooth headphones as well as the speaker.
 
-## 12. 3D / 4D sound (M5)
+## 12. 3D / 4D sound (M5) — passed on phone 2026-12-04
 
 Sound screen (Settings → Playback → **Sound**, or the wave icon on Now Playing). Use headphones.
 
@@ -133,7 +133,7 @@ Sound screen (Settings → Playback → **Sound**, or the wave icon on Now Playi
 - [ ] If the phone can't do an effect, a grey note says so (instead of silently doing nothing).
 - [ ] Setting is kept after closing and reopening the app.
 
-## 13. Crossfade (M5)
+## 13. Crossfade (M5) — passed on phone 2026-12-04
 
 - [ ] **Crossfade** off (default): songs follow each other with no gap, like before.
 - [ ] On, 6 s: near the end of a song, the next one fades in while this one fades out.
