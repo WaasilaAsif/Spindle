@@ -80,3 +80,16 @@ an empty file named `.nomedia` there (Android's media index then ignores it).
       in both the mini player and Now Playing. No jumping layout.
 - [ ] Phone Settings → Accessibility → **Remove animations** on: Spindle's own animations
       stop (instant changes), and nothing breaks. Turn it back off afterwards.
+
+## 8. Night Stream player (M3)
+
+Settings → Theme → **Night Stream**, then open Now Playing.
+
+- [ ] The cover fills the whole width at the top, running up under the status bar,
+      and its bottom melts into the background colour.
+- [ ] Close, album name, timer and queue icons at the top stay readable even on a white cover.
+- [ ] Big bold title with the heart (favourite) next to it; tapping it works.
+- [ ] The background is tinted by the cover; play button and seek bar take the cover colour.
+- [ ] Opening from the mini player: the small cover grows into the big one smoothly.
+- [ ] Large system font and a short phone screen: the cover shrinks, nothing overflows.
+- [ ] Switching back to Ink & Rose shows the normal (centred cover) player.
