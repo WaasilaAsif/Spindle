@@ -110,6 +110,11 @@ abstract class DocumentsHostApi {
   @async
   FolderMsg? addFolder();
 
+  /// System picker for one video (no video permission needed). Null if the
+  /// user backed out.
+  @async
+  VideoMsg? pickVideo();
+
   /// Folders added with [addFolder] that still have access.
   List<FolderMsg> addedFolders();
 
@@ -137,4 +142,52 @@ abstract class EffectsHostApi {
   /// released). [surround] 0–1000 (0 = off); [room] 0 = off, 1–6 =
   /// small room … plate. Returns which effects this phone supports.
   EffectsSupportMsg apply(List<int> sessionIds, int surround, int room);
+}
+
+class VideoMsg {
+  VideoMsg(this.uri, this.name, this.sizeBytes);
+  String uri;
+  String name;
+  int sizeBytes;
+}
+
+class ExtractResultMsg {
+  ExtractResultMsg(
+    this.uri,
+    this.fileName,
+    this.folder,
+    this.copied,
+    this.codec,
+  );
+
+  /// MediaStore content:// URI of the new audio file.
+  String uri;
+  String fileName;
+
+  /// Where it landed, for display (e.g. "Music/Spindle").
+  String folder;
+
+  /// True = original audio copied bit for bit; false = converted to AAC.
+  bool copied;
+
+  /// Source codec MIME type, e.g. "audio/mp4a-latm".
+  String codec;
+}
+
+/// Pulls the audio track out of a local video into Music/Spindle.
+@HostApi()
+abstract class ExtractorHostApi {
+  /// Runs on a background thread; progress arrives via
+  /// [ExtractorFlutterApi.onProgress]. Throws if the video has no audio, the
+  /// job is cancelled, or writing fails.
+  @async
+  ExtractResultMsg extract(String jobId, String videoUri, String baseName);
+
+  void cancel(String jobId);
+}
+
+@FlutterApi()
+abstract class ExtractorFlutterApi {
+  /// 0.0–1.0, throttled to about one call per percent.
+  void onProgress(String jobId, double fraction);
 }

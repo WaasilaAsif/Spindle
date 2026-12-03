@@ -432,6 +432,108 @@ data class EffectsSupportMsg (
     return "EffectsSupportMsg(surround=$surround, room=$room)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class VideoMsg (
+  val uri: String,
+  val name: String,
+  val sizeBytes: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): VideoMsg {
+      val uri = pigeonVar_list[0] as String
+      val name = pigeonVar_list[1] as String
+      val sizeBytes = pigeonVar_list[2] as Long
+      return VideoMsg(uri, name, sizeBytes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      uri,
+      name,
+      sizeBytes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as VideoMsg
+    return LibraryApiPigeonUtils.deepEquals(this.uri, other.uri) && LibraryApiPigeonUtils.deepEquals(this.name, other.name) && LibraryApiPigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.uri)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.name)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.sizeBytes)
+    return result
+  }
+  override fun toString(): String {
+    return "VideoMsg(uri=$uri, name=$name, sizeBytes=$sizeBytes)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class ExtractResultMsg (
+  /** MediaStore content:// URI of the new audio file. */
+  val uri: String,
+  val fileName: String,
+  /** Where it landed, for display (e.g. "Music/Spindle"). */
+  val folder: String,
+  /** True = original audio copied bit for bit; false = converted to AAC. */
+  val copied: Boolean,
+  /** Source codec MIME type, e.g. "audio/mp4a-latm". */
+  val codec: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ExtractResultMsg {
+      val uri = pigeonVar_list[0] as String
+      val fileName = pigeonVar_list[1] as String
+      val folder = pigeonVar_list[2] as String
+      val copied = pigeonVar_list[3] as Boolean
+      val codec = pigeonVar_list[4] as String
+      return ExtractResultMsg(uri, fileName, folder, copied, codec)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      uri,
+      fileName,
+      folder,
+      copied,
+      codec,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ExtractResultMsg
+    return LibraryApiPigeonUtils.deepEquals(this.uri, other.uri) && LibraryApiPigeonUtils.deepEquals(this.fileName, other.fileName) && LibraryApiPigeonUtils.deepEquals(this.folder, other.folder) && LibraryApiPigeonUtils.deepEquals(this.copied, other.copied) && LibraryApiPigeonUtils.deepEquals(this.codec, other.codec)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.uri)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.fileName)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.folder)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.copied)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.codec)
+    return result
+  }
+  override fun toString(): String {
+    return "ExtractResultMsg(uri=$uri, fileName=$fileName, folder=$folder, copied=$copied, codec=$codec)"
+  }
+}
 private open class LibraryApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -455,6 +557,16 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
           EffectsSupportMsg.fromList(it)
         }
       }
+      133.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          VideoMsg.fromList(it)
+        }
+      }
+      134.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ExtractResultMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -474,6 +586,14 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
       }
       is EffectsSupportMsg -> {
         stream.write(132)
+        writeValue(stream, value.toList())
+      }
+      is VideoMsg -> {
+        stream.write(133)
+        writeValue(stream, value.toList())
+      }
+      is ExtractResultMsg -> {
+        stream.write(134)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -671,6 +791,11 @@ interface DocumentsHostApi {
    * restarts. Returns null if cancelled.
    */
   suspend fun addFolder(): FolderMsg?
+  /**
+   * System picker for one video (no video permission needed). Null if the
+   * user backed out.
+   */
+  suspend fun pickVideo(): VideoMsg?
   /** Folders added with [addFolder] that still have access. */
   fun addedFolders(): List<FolderMsg>
   /** Gives up access to a folder; its songs leave the library on next scan. */
@@ -732,6 +857,23 @@ interface DocumentsHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.addFolder())
+              } catch (exception: Throwable) {
+                LibraryApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.DocumentsHostApi.pickVideo$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickVideo())
               } catch (exception: Throwable) {
                 LibraryApiPigeonUtils.wrapError(exception)
               }
@@ -819,6 +961,100 @@ interface EffectsHostApi {
         } else {
           channel.setMessageHandler(null)
         }
+      }
+    }
+  }
+}
+/**
+ * Pulls the audio track out of a local video into Music/Spindle.
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface ExtractorHostApi {
+  /**
+   * Runs on a background thread; progress arrives via
+   * [ExtractorFlutterApi.onProgress]. Throws if the video has no audio, the
+   * job is cancelled, or writing fails.
+   */
+  suspend fun extract(jobId: String, videoUri: String, baseName: String): ExtractResultMsg
+  fun cancel(jobId: String)
+
+  companion object {
+    /** The codec used by ExtractorHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      LibraryApiPigeonCodec()
+    }
+    /** Sets up an instance of `ExtractorHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: ExtractorHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.ExtractorHostApi.extract$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val jobIdArg = args[0] as String
+            val videoUriArg = args[1] as String
+            val baseNameArg = args[2] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.extract(jobIdArg, videoUriArg, baseNameArg))
+              } catch (exception: Throwable) {
+                LibraryApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.ExtractorHostApi.cancel$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val jobIdArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.cancel(jobIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              LibraryApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated class from Pigeon that represents Flutter messages that can be called from Kotlin. */
+class ExtractorFlutterApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by ExtractorFlutterApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      LibraryApiPigeonCodec()
+    }
+  }
+  /** 0.0–1.0, throttled to about one call per percent. */
+  suspend fun onProgress(jobIdArg: String, fractionArg: Double)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.spindle.ExtractorFlutterApi.onProgress$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(jobIdArg, fractionArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(LibraryApiPigeonUtils.createConnectionError(channelName))
+        } 
       }
     }
   }

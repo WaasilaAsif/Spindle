@@ -401,6 +401,124 @@ class EffectsSupportMsg {
   }
 }
 
+class VideoMsg {
+  VideoMsg({required this.uri, required this.name, required this.sizeBytes});
+
+  String uri;
+
+  String name;
+
+  int sizeBytes;
+
+  List<Object?> _toList() {
+    return <Object?>[uri, name, sizeBytes];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static VideoMsg decode(Object result) {
+    result as List<Object?>;
+    return VideoMsg(
+      uri: result[0]! as String,
+      name: result[1]! as String,
+      sizeBytes: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! VideoMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(uri, other.uri) &&
+        _deepEquals(name, other.name) &&
+        _deepEquals(sizeBytes, other.sizeBytes);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'VideoMsg(uri: $uri, name: $name, sizeBytes: $sizeBytes)';
+  }
+}
+
+class ExtractResultMsg {
+  ExtractResultMsg({
+    required this.uri,
+    required this.fileName,
+    required this.folder,
+    required this.copied,
+    required this.codec,
+  });
+
+  /// MediaStore content:// URI of the new audio file.
+  String uri;
+
+  String fileName;
+
+  /// Where it landed, for display (e.g. "Music/Spindle").
+  String folder;
+
+  /// True = original audio copied bit for bit; false = converted to AAC.
+  bool copied;
+
+  /// Source codec MIME type, e.g. "audio/mp4a-latm".
+  String codec;
+
+  List<Object?> _toList() {
+    return <Object?>[uri, fileName, folder, copied, codec];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ExtractResultMsg decode(Object result) {
+    result as List<Object?>;
+    return ExtractResultMsg(
+      uri: result[0]! as String,
+      fileName: result[1]! as String,
+      folder: result[2]! as String,
+      copied: result[3]! as bool,
+      codec: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ExtractResultMsg || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(uri, other.uri) &&
+        _deepEquals(fileName, other.fileName) &&
+        _deepEquals(folder, other.folder) &&
+        _deepEquals(copied, other.copied) &&
+        _deepEquals(codec, other.codec);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ExtractResultMsg(uri: $uri, fileName: $fileName, folder: $folder, copied: $copied, codec: $codec)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -420,6 +538,12 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is EffectsSupportMsg) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
+    } else if (value is VideoMsg) {
+      buffer.putUint8(133);
+      writeValue(buffer, value.encode());
+    } else if (value is ExtractResultMsg) {
+      buffer.putUint8(134);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -436,6 +560,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return FolderMsg.decode(readValue(buffer)!);
       case 132:
         return EffectsSupportMsg.decode(readValue(buffer)!);
+      case 133:
+        return VideoMsg.decode(readValue(buffer)!);
+      case 134:
+        return ExtractResultMsg.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -712,6 +840,26 @@ class DocumentsHostApi {
     return pigeonVar_replyValue as FolderMsg?;
   }
 
+  /// System picker for one video (no video permission needed). Null if the
+  /// user backed out.
+  Future<VideoMsg?> pickVideo() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.spindle.DocumentsHostApi.pickVideo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as VideoMsg?;
+  }
+
   /// Folders added with [addFolder] that still have access.
   Future<List<FolderMsg>> addedFolders() async {
     final pigeonVar_channelName =
@@ -796,5 +944,113 @@ class EffectsHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as EffectsSupportMsg;
+  }
+}
+
+/// Pulls the audio track out of a local video into Music/Spindle.
+class ExtractorHostApi {
+  /// Constructor for [ExtractorHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  ExtractorHostApi({
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// Runs on a background thread; progress arrives via
+  /// [ExtractorFlutterApi.onProgress]. Throws if the video has no audio, the
+  /// job is cancelled, or writing fails.
+  Future<ExtractResultMsg> extract(
+    String jobId,
+    String videoUri,
+    String baseName,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.spindle.ExtractorHostApi.extract$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[jobId, videoUri, baseName],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as ExtractResultMsg;
+  }
+
+  Future<void> cancel(String jobId) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.spindle.ExtractorHostApi.cancel$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[jobId],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+}
+
+abstract class ExtractorFlutterApi {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// 0.0–1.0, throttled to about one call per percent.
+  void onProgress(String jobId, double fraction);
+
+  static void setUp(
+    ExtractorFlutterApi? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty
+        ? '.$messageChannelSuffix'
+        : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.spindle.ExtractorFlutterApi.onProgress$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final String arg_jobId = args[0]! as String;
+          final double arg_fraction = args[1]! as double;
+          try {
+            api.onProgress(arg_jobId, arg_fraction);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
   }
 }

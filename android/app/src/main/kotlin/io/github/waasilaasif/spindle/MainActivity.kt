@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : AudioServiceActivity() {
     private var scanner: MediaStoreScanner? = null
     private var documents: DocumentsHandler? = null
+    private var extractor: AudioExtractor? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -22,6 +23,9 @@ class MainActivity : AudioServiceActivity() {
         DocumentsHostApi.setUp(messenger, d)
         SpatialEffects.init(applicationContext)
         EffectsHostApi.setUp(messenger, SpatialEffects)
+        val x = AudioExtractor(applicationContext, ExtractorFlutterApi(messenger))
+        extractor = x
+        ExtractorHostApi.setUp(messenger, x)
     }
 
     @Deprecated("Deprecated in Java")
@@ -35,11 +39,14 @@ class MainActivity : AudioServiceActivity() {
         scanner = null
         documents?.dispose()
         documents = null
+        extractor?.dispose() // cancels running jobs
+        extractor = null
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         LibraryHostApi.setUp(messenger, null)
         ArtworkHostApi.setUp(messenger, null)
         DocumentsHostApi.setUp(messenger, null)
         EffectsHostApi.setUp(messenger, null) // effects themselves keep running
+        ExtractorHostApi.setUp(messenger, null)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

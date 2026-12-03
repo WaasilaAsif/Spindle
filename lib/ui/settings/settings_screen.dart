@@ -134,6 +134,12 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push('/equalizer'),
           ),
           ListTile(
+            leading: Icon(Icons.movie_filter_outlined, color: t.inkMuted),
+            title: const Text('Extract audio from a video'),
+            subtitle: const Text('Saved to Music/Spindle'),
+            onTap: () => context.push('/extract'),
+          ),
+          ListTile(
             leading: Icon(Icons.battery_saver_outlined, color: t.inkMuted),
             title: const Text('Keep music playing in the background'),
             subtitle: const Text(

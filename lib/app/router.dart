@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/extraction/extract_screen.dart';
 import '../ui/collections/collection_screen.dart';
 import '../ui/collections/playlists_screen.dart';
 import '../ui/edit/edit_screen.dart';
@@ -96,6 +97,7 @@ final appRouter = GoRouter(
     ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/equalizer', builder: (_, _) => const EqualizerScreen()),
+    GoRoute(path: '/extract', builder: (_, _) => const ExtractScreen()),
     GoRoute(path: '/rewind', builder: (_, _) => const RewindScreen()),
     GoRoute(
       path: '/edit',

@@ -218,6 +218,12 @@ class _QuickGrid extends ConsumerWidget {
       (Icons.shuffle_rounded, 'Shuffle all', shuffleAll),
       for (final s in SmartList.values)
         (smartIcons[s]!, s.title, () => context.push(smartRoute(s))),
+      (Icons.graphic_eq_rounded, 'Sound', () => context.push('/equalizer')),
+      (
+        Icons.movie_filter_outlined,
+        'Extract audio',
+        () => context.push('/extract'),
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

@@ -3,6 +3,7 @@ package io.github.waasilaasif.spindle
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,6 +63,27 @@ class DocumentsHandler(private val activity: Activity) : DocumentsHostApi {
         return FolderMsg(tree.toString(), FolderSource.labelOf(tree))
     }
 
+    override suspend fun pickVideo(): VideoMsg? {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "video/*"
+        }
+        val uri = pick(intent, REQUEST_VIDEO) ?: return null
+        return withContext(Dispatchers.IO) {
+            var name = "Video"
+            var size = 0L
+            activity.contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null,
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    c.getString(0)?.let { name = it }
+                    if (!c.isNull(1)) size = c.getLong(1)
+                }
+            }
+            VideoMsg(uri.toString(), name, size)
+        }
+    }
+
     override fun addedFolders(): List<FolderMsg> =
         FolderSource(activity).folders().map { FolderMsg(it.toString(), FolderSource.labelOf(it)) }
 
@@ -85,7 +107,7 @@ class DocumentsHandler(private val activity: Activity) : DocumentsHostApi {
 
     /** Called from MainActivity.onActivityResult; true if it was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode !in listOf(REQUEST_OPEN, REQUEST_SAVE, REQUEST_FOLDER)) return false
+        if (requestCode !in listOf(REQUEST_OPEN, REQUEST_SAVE, REQUEST_FOLDER, REQUEST_VIDEO)) return false
         val d = pending ?: return true
         pending = null
         d.complete(if (resultCode == Activity.RESULT_OK) data?.data else null)
@@ -112,6 +134,7 @@ class DocumentsHandler(private val activity: Activity) : DocumentsHostApi {
         private const val REQUEST_OPEN = 4101
         private const val REQUEST_SAVE = 4102
         private const val REQUEST_FOLDER = 4103
+        private const val REQUEST_VIDEO = 4104
         private const val MAX_BYTES = 4 * 1024 * 1024 // playlists are tiny
     }
 }

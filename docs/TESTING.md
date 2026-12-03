@@ -144,3 +144,14 @@ Sound screen (Settings → Playback → **Sound**, or the wave icon on Now Playi
 - [ ] Repeat one: no crossfade (the song simply restarts).
 - [ ] With the equalizer / 3D on, the fading-out song sounds the same as before the fade.
 - [ ] Try 1 s and 12 s; try with the screen off (background) too.
+
+## 14. Extract audio from a video (M6)
+Home → **Extract audio** (or Settings → Playback → Extract audio from a video).
+- [ ] Pick a phone-camera video (usually AAC audio): the result says "Copied the original AAC audio", and a `.m4a` appears in `Music/Spindle/` (check in the Files app).
+- [ ] The progress bar moves; **Cancel** mid-way leaves no half-written file behind.
+- [ ] **Play now** plays the new song (if it says "still adding", wait a few seconds and tap again).
+- [ ] The original video is still in the gallery, unchanged.
+- [ ] Extract the same video twice: the second file is named "… (1).m4a", nothing is overwritten.
+- [ ] A downloaded `.webm` / `.mkv` video (Opus or other audio): either copied (`.ogg`) or "Converted … to AAC 256 kbps"; it plays and sounds right.
+- [ ] A screen recording with no sound: a clear "This video has no audio track." message.
+- [ ] Leave the screen during a long extraction and come back: it's still running or done.
