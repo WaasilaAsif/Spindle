@@ -402,7 +402,7 @@ class _RewindCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      // The one loud card on Home: an accent gradient.
+      // Matte: the accent mixed into the card colour, not a glossy fill.
       child: Material(
         borderRadius: BorderRadius.circular(t.radiusLg),
         clipBehavior: Clip.antiAlias,
@@ -412,25 +412,18 @@ class _RewindCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                t.accent,
-                // Shift away from the text colour so onAccent stays readable.
-                Color.lerp(
-                  t.accent,
-                  t.onAccent.computeLuminance() < 0.5
-                      ? Colors.white
-                      : Colors.black,
-                  0.22,
-                )!,
+                Color.lerp(t.surfaceRaised, t.accent, 0.34)!,
+                Color.lerp(t.surfaceRaised, t.accent, 0.20)!,
               ],
             ),
           ),
           child: InkWell(
             onTap: () => context.push('/rewind'),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
-                  Icon(Icons.fast_rewind_rounded, color: t.onAccent, size: 32),
+                  Icon(Icons.fast_rewind_rounded, color: t.accent, size: 28),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -440,19 +433,17 @@ class _RewindCard extends StatelessWidget {
                           'Your Rewind',
                           style: text.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: t.onAccent,
+                            color: t.ink,
                           ),
                         ),
                         Text(
                           'Top songs, artists and your listening clock',
-                          style: text.bodyMedium?.copyWith(
-                            color: t.onAccent.withValues(alpha: 0.8),
-                          ),
+                          style: text.bodyMedium?.copyWith(color: t.inkMuted),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: t.onAccent),
+                  Icon(Icons.chevron_right_rounded, color: t.inkMuted),
                 ],
               ),
             ),
