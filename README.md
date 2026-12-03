@@ -25,8 +25,8 @@ Early development (phase 1: Android). Working today:
 
 Coming next:
 
-- [ ] Redesigned look: richer player screen, album-art colours, motion
-- [ ] Equalizer and optional crossfade
+- [x] Redesigned look: cover-coloured player, motion, custom greetings
+- [x] Sound: equalizer, 3D / 4D sound, optional crossfade (off = gapless)
 - [ ] Extract audio from local videos without re-encoding
 
 Testing status of recent features: [docs/TESTING.md](docs/TESTING.md).
