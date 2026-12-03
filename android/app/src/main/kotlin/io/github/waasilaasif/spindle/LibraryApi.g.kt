@@ -391,6 +391,47 @@ data class FolderMsg (
     return "FolderMsg(uri=$uri, label=$label)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class EffectsSupportMsg (
+  val surround: Boolean,
+  val room: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): EffectsSupportMsg {
+      val surround = pigeonVar_list[0] as Boolean
+      val room = pigeonVar_list[1] as Boolean
+      return EffectsSupportMsg(surround, room)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      surround,
+      room,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as EffectsSupportMsg
+    return LibraryApiPigeonUtils.deepEquals(this.surround, other.surround) && LibraryApiPigeonUtils.deepEquals(this.room, other.room)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.surround)
+    result = 31 * result + LibraryApiPigeonUtils.deepHash(this.room)
+    return result
+  }
+  override fun toString(): String {
+    return "EffectsSupportMsg(surround=$surround, room=$room)"
+  }
+}
 private open class LibraryApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -409,6 +450,11 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
           FolderMsg.fromList(it)
         }
       }
+      132.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          EffectsSupportMsg.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -424,6 +470,10 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
       }
       is FolderMsg -> {
         stream.write(131)
+        writeValue(stream, value.toList())
+      }
+      is EffectsSupportMsg -> {
+        stream.write(132)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -716,6 +766,51 @@ interface DocumentsHostApi {
             val wrapped: List<Any?> = try {
               api.removeFolder(uriArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              LibraryApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Phone audio effects just_audio doesn't wrap: 3D surround (Virtualizer)
+ * and room ambience (PresetReverb), attached to the players' audio sessions.
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface EffectsHostApi {
+  /**
+   * Applies the effects to exactly these audio sessions (others are
+   * released). [surround] 0–1000 (0 = off); [room] 0 = off, 1–6 =
+   * small room … plate. Returns which effects this phone supports.
+   */
+  fun apply(sessionIds: List<Long>, surround: Long, room: Long): EffectsSupportMsg
+
+  companion object {
+    /** The codec used by EffectsHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      LibraryApiPigeonCodec()
+    }
+    /** Sets up an instance of `EffectsHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: EffectsHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.EffectsHostApi.apply$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sessionIdsArg = args[0] as List<Long>
+            val surroundArg = args[1] as Long
+            val roomArg = args[2] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.apply(sessionIdsArg, surroundArg, roomArg))
             } catch (exception: Throwable) {
               LibraryApiPigeonUtils.wrapError(exception)
             }

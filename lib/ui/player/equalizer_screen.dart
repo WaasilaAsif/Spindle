@@ -3,6 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/player/equalizer.dart';
+import '../../domain/player/sound.dart';
 import '../../player/player_providers.dart';
 import '../../theme/tokens.dart';
 import '../common/insets.dart';
@@ -20,10 +21,11 @@ class EqualizerScreen extends ConsumerWidget {
     void set(EqState s) => ref.read(eqProvider.notifier).set(s);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Equalizer')),
+      appBar: AppBar(title: const Text('Sound')),
       body: ListView(
         padding: EdgeInsets.only(bottom: bottomInset(context)),
         children: [
+          const _Header('Equalizer'),
           SwitchListTile(
             title: const Text('Use equalizer'),
             subtitle: const Text('Applies to everything Spindle plays'),
@@ -86,6 +88,10 @@ class EqualizerScreen extends ConsumerWidget {
                 );
               },
             ),
+          const _Header('3D / 4D sound'),
+          const _SpatialSection(),
+          const _Header('Crossfade'),
+          const _CrossfadeSection(),
         ],
       ),
     );
@@ -149,6 +155,155 @@ class _Bands extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w800),
+    ),
+  );
+}
+
+/// Off / 3D / 4D, with surround strength and room for fine-tuning.
+class _SpatialSection extends ConsumerWidget {
+  const _SpatialSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(soundProvider).value ?? const SoundState();
+    final handler = ref.watch(audioHandlerProvider).value;
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    void set(SoundState v) => ref.read(soundProvider.notifier).set(v);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            '3D widens the sound around your head. 4D adds a hall around '
+            'you as well. Best with headphones.',
+            style: text.bodyMedium?.copyWith(color: t.inkMuted),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: SegmentedButton<SpatialMode>(
+            segments: [
+              for (final m in SpatialMode.values)
+                ButtonSegment(value: m, label: Text(m.label)),
+            ],
+            selected: {s.mode},
+            onSelectionChanged: (v) => set(s.withMode(v.first)),
+          ),
+        ),
+        if (s.mode != SpatialMode.off) ...[
+          ListTile(
+            title: const Text('Surround strength'),
+            subtitle: Slider(
+              value: s.surround.toDouble(),
+              max: 1000,
+              divisions: 20,
+              label: '${(s.surround / 10).round()} %',
+              onChanged: (v) => set(s.copyWith(surround: v.round())),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final r in Room.values)
+                  ChoiceChip(
+                    label: Text(r == Room.off ? 'No room' : r.label),
+                    selected: s.room == r,
+                    onSelected: (_) => set(s.copyWith(room: r)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        // Tell the truth when the phone doesn't offer an effect.
+        if (handler != null)
+          ValueListenableBuilder(
+            valueListenable: handler.effectsSupport,
+            builder: (context, sup, _) {
+              final missing = [
+                if (sup != null && !sup.surround) '3D surround',
+                if (sup != null && !sup.room) 'room ambience',
+              ];
+              if (missing.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  "This phone doesn't offer ${missing.join(' or ')}.",
+                  style: text.bodySmall?.copyWith(color: t.inkMuted),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// Off (gapless) or 1–12 s of overlap between songs.
+class _CrossfadeSection extends ConsumerWidget {
+  const _CrossfadeSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(soundProvider).value ?? const SoundState();
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    void set(SoundState v) => ref.read(soundProvider.notifier).set(v);
+    final on = s.crossfadeSec > 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          title: const Text('Crossfade between songs'),
+          subtitle: Text(
+            on
+                ? 'The next song fades in as this one fades out'
+                : 'Off: songs follow each other with no gap (gapless)',
+          ),
+          value: on,
+          onChanged: (v) => set(s.copyWith(crossfadeSec: v ? 6 : 0)),
+        ),
+        if (on)
+          ListTile(
+            title: Text('Overlap: ${s.crossfadeSec} s'),
+            subtitle: Slider(
+              value: s.crossfadeSec.toDouble(),
+              min: 1,
+              max: SoundState.maxCrossfade.toDouble(),
+              divisions: SoundState.maxCrossfade - 1,
+              label: '${s.crossfadeSec} s',
+              onChanged: (v) => set(s.copyWith(crossfadeSec: v.round())),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          child: Text(
+            'Skipped when you repeat one song, and on very short tracks.',
+            style: text.bodySmall?.copyWith(color: t.inkMuted),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -122,3 +122,25 @@ Open it from Settings → Playback → **Equalizer**, or the wave icon on Now Pl
 - [ ] **Use equalizer** off: sound returns to normal; sliders are greyed out.
 - [ ] Close and reopen the app, play a song: your equalizer setting is still applied.
 - [ ] Works with Bluetooth headphones as well as the speaker.
+
+## 12. 3D / 4D sound (M5)
+
+Sound screen (Settings → Playback → **Sound**, or the wave icon on Now Playing). Use headphones.
+
+- [ ] **3D**: the music sounds wider, more "around" your head. **Off** sounds normal again.
+- [ ] **4D**: wide plus a hall/room echo around you. Try the room chips (Small room … Plate).
+- [ ] Surround strength slider changes how wide it sounds.
+- [ ] If the phone can't do an effect, a grey note says so (instead of silently doing nothing).
+- [ ] Setting is kept after closing and reopening the app.
+
+## 13. Crossfade (M5)
+
+- [ ] **Crossfade** off (default): songs follow each other with no gap, like before.
+- [ ] On, 6 s: near the end of a song, the next one fades in while this one fades out.
+      No volume dip in the middle, no jump or stutter.
+- [ ] The notification / mini player switch to the next song when the fade starts.
+- [ ] Pause during a fade: both stop; Play continues the new song at full volume.
+- [ ] Skip or seek during a fade: the old tail stops at once, no leftover sound.
+- [ ] Repeat one: no crossfade (the song simply restarts).
+- [ ] With the equalizer / 3D on, the fading-out song sounds the same as before the fade.
+- [ ] Try 1 s and 12 s; try with the screen off (background) too.

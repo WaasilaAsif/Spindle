@@ -71,6 +71,7 @@ class _LibraryLifecycleState extends ConsumerState<LibraryLifecycle>
         _scan();
         ref.read(playerControllerProvider).restoreLastSession();
         ref.read(eqProvider); // re-apply the saved equalizer
+        ref.read(soundProvider); // and crossfade / 3D / 4D
       });
     }
   }

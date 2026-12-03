@@ -227,7 +227,7 @@ class NowPlayingScreen extends ConsumerWidget {
           actions: [
             if (!streaming) _FavoriteButton(trackId: item.id),
             IconButton(
-              tooltip: 'Equalizer',
+              tooltip: 'Sound',
               icon: const Icon(Icons.graphic_eq_rounded),
               onPressed: () => context.push('/equalizer'),
             ),

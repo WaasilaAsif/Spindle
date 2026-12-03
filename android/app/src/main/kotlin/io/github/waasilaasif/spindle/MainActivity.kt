@@ -20,6 +20,7 @@ class MainActivity : AudioServiceActivity() {
         val d = DocumentsHandler(this)
         documents = d
         DocumentsHostApi.setUp(messenger, d)
+        EffectsHostApi.setUp(messenger, SpatialEffects)
     }
 
     @Deprecated("Deprecated in Java")
@@ -37,6 +38,7 @@ class MainActivity : AudioServiceActivity() {
         LibraryHostApi.setUp(messenger, null)
         ArtworkHostApi.setUp(messenger, null)
         DocumentsHostApi.setUp(messenger, null)
+        EffectsHostApi.setUp(messenger, null) // effects themselves keep running
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

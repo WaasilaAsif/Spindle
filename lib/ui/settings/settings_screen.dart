@@ -129,10 +129,8 @@ class SettingsScreen extends ConsumerWidget {
           section('Playback'),
           ListTile(
             leading: Icon(Icons.graphic_eq_rounded, color: t.inkMuted),
-            title: const Text('Equalizer'),
-            subtitle: const Text(
-              'Presets or your own sound, per frequency band',
-            ),
+            title: const Text('Sound'),
+            subtitle: const Text('Equalizer, 3D / 4D sound and crossfade'),
             onTap: () => context.push('/equalizer'),
           ),
           ListTile(

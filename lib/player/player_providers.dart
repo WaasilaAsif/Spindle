@@ -8,6 +8,7 @@ import '../data/db/collections.dart';
 import '../data/db/database.dart';
 import '../domain/player/queue_snapshot.dart';
 import '../domain/player/equalizer.dart';
+import '../domain/player/sound.dart';
 import 'spindle_audio_handler.dart';
 
 const _snapshotKey = 'player.snapshot';
@@ -123,4 +124,30 @@ class EqController extends AsyncNotifier<EqState> {
 
 final eqProvider = AsyncNotifierProvider<EqController, EqState>(
   EqController.new,
+);
+
+const _soundKey = 'player.sound';
+
+/// Crossfade + 3D / 4D: loaded from the DB, saved and applied on change.
+class SoundController extends AsyncNotifier<SoundState> {
+  @override
+  Future<SoundState> build() async {
+    final s = SoundState.fromJson(
+      await ref.read(databaseProvider).getValue(_soundKey),
+    );
+    final handler = await ref.read(audioHandlerProvider.future);
+    await handler.applySound(s);
+    return s;
+  }
+
+  Future<void> set(SoundState s) async {
+    state = AsyncData(s);
+    await ref.read(databaseProvider).setValue(_soundKey, s.toJson());
+    final handler = await ref.read(audioHandlerProvider.future);
+    await handler.applySound(s);
+  }
+}
+
+final soundProvider = AsyncNotifierProvider<SoundController, SoundState>(
+  SoundController.new,
 );

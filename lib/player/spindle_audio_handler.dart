@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../domain/library/playlist_logic.dart';
 import '../domain/player/equalizer.dart';
+import '../domain/player/sound.dart';
 import '../domain/player/queue_snapshot.dart';
 import '../platform/library_api.g.dart';
 
@@ -65,11 +66,17 @@ class SpindleAudioHandler extends BaseAudioHandler
   /// The device's bands and range; completes after the first song loads.
   Future<AndroidEqualizerParameters> get eqBands => equalizer.parameters;
 
-  /// Applies [s] now, or as soon as the bands are known.
+  /// Applies [s] now, or as soon as the bands are known — on the main
+  /// player and on the crossfade player, so a fading-out tail sounds the same.
   Future<void> applyEq(EqState s) async {
     _eq = s;
-    await equalizer.setEnabled(s.enabled);
-    final p = await equalizer.parameters;
+    unawaited(_applyEqTo(_faderEq, s));
+    await _applyEqTo(equalizer, s);
+  }
+
+  Future<void> _applyEqTo(AndroidEqualizer eq, EqState s) async {
+    await eq.setEnabled(s.enabled);
+    final p = await eq.parameters;
     if (!identical(_eq, s)) return; // a newer setting arrived meanwhile
     final gains = s.gains(
       [for (final b in p.bands) b.centerFrequency],
@@ -83,6 +90,111 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   Timer? _saveTimer;
   Stopwatch? _ttfa; // time-to-first-audio measurement
+
+  // ------------------------------------------------ crossfade + 3D / 4D
+  //
+  // Crossfade keeps all queue logic on [_player]: near the end of a song a
+  // second player ([_fader]) takes over the rest of that song and fades it
+  // out, while [_player] moves on to the next song and fades in. With
+  // crossfade off, [_fader] is never used and playback stays gapless.
+
+  final _faderEq = AndroidEqualizer();
+  late final _fader = AudioPlayer(
+    // The main player owns audio focus; the fader just plays along.
+    handleInterruptions: false,
+    handleAudioSessionActivation: false,
+    audioPipeline: AudioPipeline(androidAudioEffects: [_faderEq]),
+  );
+  final _effects = EffectsHostApi();
+  SoundState _sound = const SoundState();
+  bool _fading = false;
+  Timer? _ramp;
+
+  /// What this phone supports (null until known); the Sound screen shows it.
+  final effectsSupport = ValueNotifier<EffectsSupportMsg?>(null);
+
+  /// Crossfade length and 3D / 4D effects.
+  Future<void> applySound(SoundState s) async {
+    _sound = s;
+    if (s.crossfadeSec == 0) _cancelFade();
+    await _applyEffects();
+  }
+
+  Future<void> _applyEffects() async {
+    final ids = [
+      _player.androidAudioSessionId,
+      _fader.androidAudioSessionId,
+    ].whereType<int>().toList();
+    try {
+      effectsSupport.value = await _effects.apply(
+        ids,
+        _sound.surround,
+        _sound.room.id,
+      );
+    } catch (e) {
+      // UI engine gone (app closed, music playing on): effects already set
+      // keep running natively; the next app start re-applies.
+      debugPrint('[spindle] effects: $e');
+    }
+  }
+
+  /// Called every 200 ms: starts a crossfade when the song is close enough
+  /// to its end and there is a next song.
+  Future<void> _checkCrossfade() async {
+    if (_sound.crossfadeSec == 0 || _fading || !_player.playing) return;
+    final len = _player.duration;
+    if (len == null || _player.loopMode == LoopMode.one || !_player.hasNext) {
+      return;
+    }
+    final fade = crossfadeFor(_sound.crossfadeSec, len);
+    final left = len - _player.position;
+    if (fade < const Duration(milliseconds: 800)) return;
+    if (left > fade || left < const Duration(milliseconds: 400)) return;
+    await _crossfade(fade);
+  }
+
+  Future<void> _crossfade(Duration fade) async {
+    final i = _player.currentIndex;
+    final q = queue.value;
+    if (i == null || i >= q.length) return;
+    _fading = true;
+    try {
+      // The fader takes over the rest of this song…
+      await _fader.setAudioSource(
+        _source(q[i]),
+        initialPosition: _player.position,
+      );
+      await _fader.setVolume(1);
+      await _fader.seek(_player.position); // catch up after preparing
+      unawaited(_fader.play());
+      // …while the main player moves on, silent at first.
+      await _player.setVolume(0);
+      await _player.seekToNext();
+      if (!_fading) return; // cancelled meanwhile
+      final clock = Stopwatch()..start();
+      _ramp = Timer.periodic(const Duration(milliseconds: 50), (_) {
+        final k = clock.elapsedMilliseconds / fade.inMilliseconds;
+        final (inV, outV) = crossfadeVolumes(k);
+        _player.setVolume(inV);
+        _fader.setVolume(outV);
+        if (k >= 1) _cancelFade();
+      });
+    } catch (e) {
+      debugPrint('[spindle] crossfade failed: $e');
+      _cancelFade();
+    }
+  }
+
+  /// Ends any crossfade at once: the fading tail stops, the main player is
+  /// at full volume. Called on pause, seek, skip and stop.
+  void _cancelFade() {
+    _ramp?.cancel();
+    _ramp = null;
+    if (!_fading) return;
+    _fading = false;
+    _player.setVolume(1);
+    _fader.stop();
+  }
 
   Stream<Duration> get positionStream => _player.positionStream;
   Duration get position => _player.position;
@@ -113,6 +225,14 @@ class SpindleAudioHandler extends BaseAudioHandler
       }
     });
     _player.shuffleModeEnabledStream.listen((_) => _broadcast());
+
+    // Effects follow the players' audio sessions (new ones on each start).
+    _player.androidAudioSessionIdStream.listen((_) => _applyEffects());
+    _fader.androidAudioSessionIdStream.listen((_) => _applyEffects());
+    _player.playingStream.listen((playing) {
+      if (!playing) _cancelFade(); // paused, lost focus, unplugged…
+    });
+    Timer.periodic(const Duration(milliseconds: 200), (_) => _checkCrossfade());
     _player.loopModeStream.listen((_) => _broadcast());
 
     _player.sequenceStream.listen((seq) {
@@ -170,6 +290,7 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   /// Replace the queue and start playing at [index].
   Future<void> playItems(List<MediaItem> items, int index) async {
+    _cancelFade();
     _ttfa = Stopwatch()..start();
     await _player.setAudioSources(
       [for (final m in items) _source(m)],
@@ -200,12 +321,14 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> pause() async {
+    _cancelFade();
     await _player.pause();
     await _save();
   }
 
   @override
   Future<void> stop() async {
+    _cancelFade();
     _endSession();
     await _save();
     await _player.stop();
@@ -215,6 +338,7 @@ class SpindleAudioHandler extends BaseAudioHandler
   /// Mini player swiped away: stop and forget this queue (also the saved
   /// copy, so it isn't restored on the next launch). Hides the mini player.
   Future<void> dismiss() async {
+    _cancelFade();
     _endSession();
     cancelSleepTimer();
     queue.add(const []); // first, so the index listener ignores the clear
@@ -226,13 +350,20 @@ class SpindleAudioHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position) {
+    _cancelFade();
+    return _player.seek(position);
+  }
 
   @override
-  Future<void> skipToNext() => _player.seekToNext();
+  Future<void> skipToNext() {
+    _cancelFade();
+    return _player.seekToNext();
+  }
 
   @override
   Future<void> skipToPrevious() async {
+    _cancelFade();
     if (shouldRestartInsteadOfPrevious(_player.position) ||
         !_player.hasPrevious) {
       await _player.seek(Duration.zero);
@@ -243,6 +374,7 @@ class SpindleAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> skipToQueueItem(int index) async {
+    _cancelFade();
     await _player.seek(Duration.zero, index: index);
     if (!_player.playing) unawaited(_player.play());
   }

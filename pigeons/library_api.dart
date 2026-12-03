@@ -122,3 +122,19 @@ class FolderMsg {
   String uri;
   String label;
 }
+
+class EffectsSupportMsg {
+  EffectsSupportMsg(this.surround, this.room);
+  bool surround;
+  bool room;
+}
+
+/// Phone audio effects just_audio doesn't wrap: 3D surround (Virtualizer)
+/// and room ambience (PresetReverb), attached to the players' audio sessions.
+@HostApi()
+abstract class EffectsHostApi {
+  /// Applies the effects to exactly these audio sessions (others are
+  /// released). [surround] 0–1000 (0 = off); [room] 0 = off, 1–6 =
+  /// small room … plate. Returns which effects this phone supports.
+  EffectsSupportMsg apply(List<int> sessionIds, int surround, int room);
+}
