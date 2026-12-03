@@ -78,7 +78,7 @@ No ads · No tracking · No internet permission · No account
 - [x] Redesigned look: cover-coloured player, motion, themes
 - [x] Organise: playlists, favourites, stats, search, sleep timer
 - [x] Sound: equalizer, 3D / 4D, crossfade
-- [ ] Extract audio from local videos without re-encoding
+- [x] Extract audio from local videos without re-encoding
 - [ ] Performance tuning and first release
 - [ ] Later: desktop, lyrics, theme editor, iPod click-wheel mode
 

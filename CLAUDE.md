@@ -81,7 +81,7 @@ android/app/src/main/kotlin/io/github/waasilaasif/spindle/  native code
 - [x] M4 organise (+ tag/cover edits inside Spindle, genres as tags, Rewind stats): playlists, M3U8, favourites/recent/most played, FTS search, sleep timer,
   SAF "add folder" for folders MediaStore misses (moved from M1)
 - [x] M5 sound: equalizer, crossfade toggle (two-player mode; off = true gapless), 3D / 4D (Virtualizer + EnvironmentalReverb)
-- [ ] M6 extraction: video picker, MediaExtractor+MediaMuxer remux, MediaCodec fallback, progress
+- [x] M6 extraction: video picker, MediaExtractor+MediaMuxer remux, MediaCodec fallback, progress
 - [ ] M7 perf + release prep: measured startup/TTFA/frame times, R8, signing, privacy policy
 - Phase 2 (plan only): Windows/Linux (needs non-audio_service media controls), web (client for
   self-hosted server; browsers can't index local folders in place), sync, lyrics, theme editor,

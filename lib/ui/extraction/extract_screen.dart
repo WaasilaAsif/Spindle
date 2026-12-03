@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,18 +29,7 @@ class ExtractScreen extends ConsumerWidget {
         subtitle: videoName,
         child: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress > 0 ? progress : null,
-                minHeight: 8,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              progress > 0 ? '${(progress * 100).round()} %' : 'Starting…',
-              style: text.labelLarge?.copyWith(color: t.inkMuted),
-            ),
+            _ProgressBar(progress: progress),
             const SizedBox(height: 24),
             OutlinedButton(onPressed: c.cancel, child: const Text('Cancel')),
           ],
@@ -234,6 +225,108 @@ class _Status extends StatelessWidget {
         const SizedBox(height: 24),
         child,
       ],
+    );
+  }
+}
+
+/// Rose fill on a dark track that glides to each new value, with a light
+/// sheen sweeping across so it looks alive between updates, and a
+/// percentage that counts up with it.
+class _ProgressBar extends StatefulWidget {
+  const _ProgressBar({required this.progress});
+  final double progress;
+
+  @override
+  State<_ProgressBar> createState() => _ProgressBarState();
+}
+
+class _ProgressBarState extends State<_ProgressBar>
+    with SingleTickerProviderStateMixin {
+  late final _sheen = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _sheen.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final text = Theme.of(context).textTheme;
+    final started = widget.progress > 0;
+    // Animates from the previous value to the new one.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: widget.progress),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      builder: (context, p, _) => Column(
+        children: [
+          SizedBox(
+            height: 12,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // Before the first update, a short segment slides back
+                  // and forth instead.
+                  final w = started ? box.maxWidth * p : box.maxWidth * 0.3;
+                  return AnimatedBuilder(
+                    animation: _sheen,
+                    builder: (context, _) {
+                      final left = started
+                          ? 0.0
+                          : (box.maxWidth - w) *
+                                (0.5 -
+                                    0.5 * math.cos(_sheen.value * 2 * math.pi));
+                      return Stack(
+                        children: [
+                          Container(color: t.surfaceRaised),
+                          Positioned(
+                            left: left,
+                            width: w,
+                            top: 0,
+                            bottom: 0,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(6),
+                                gradient: LinearGradient(
+                                  colors: [
+                                    t.accent,
+                                    Color.lerp(t.accent, Colors.white, 0.45)!,
+                                    t.accent,
+                                  ],
+                                  stops: [
+                                    (_sheen.value - 0.25).clamp(0.0, 1.0),
+                                    _sheen.value,
+                                    (_sheen.value + 0.25).clamp(0.0, 1.0),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            started ? '${(p * 100).round()} %' : 'Starting…',
+            style: text.titleMedium?.copyWith(
+              color: t.ink,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
