@@ -166,3 +166,35 @@ class _Placeholder extends StatelessWidget {
     );
   }
 }
+
+/// Which cover to take colours from; a record, so equal keys share a result.
+typedef ArtColorKey = ({
+  String uri,
+  String albumSourceId,
+  String? override,
+  Brightness brightness,
+});
+
+/// Colours picked from a cover (Material's own quantizer, no extra package),
+/// for the player background and buttons. Null when there is no art.
+final artColorsProvider = FutureProvider.autoDispose
+    .family<ColorScheme?, ArtColorKey>((ref, k) async {
+      final path = (k.override?.isNotEmpty ?? false)
+          ? k.override
+          : await _cache.get(
+              ref.read(artworkApiProvider),
+              k.uri,
+              k.albumSourceId,
+              160,
+            );
+      if (path == null || path.isEmpty) return null;
+      try {
+        return await ColorScheme.fromImageProvider(
+          // Small copy: quantizing is quick and stays off the frame budget.
+          provider: ResizeImage(FileImage(File(path)), width: 96),
+          brightness: k.brightness,
+        );
+      } catch (_) {
+        return null; // unreadable image: fall back to the theme accent
+      }
+    });
