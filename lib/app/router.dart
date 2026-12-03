@@ -65,8 +65,28 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/player',
-      pageBuilder: (_, _) =>
-          const MaterialPage(fullscreenDialog: true, child: NowPlayingScreen()),
+      // Slides up from the mini player, like a sheet.
+      pageBuilder: (context, _) => CustomTransitionPage(
+        fullscreenDialog: true,
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        child: const NowPlayingScreen(),
+        transitionsBuilder: (context, anim, _, child) {
+          if (MediaQuery.disableAnimationsOf(context)) return child;
+          final curved = CurvedAnimation(
+            parent: anim,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          );
+        },
+      ),
     ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(path: '/rewind', builder: (_, _) => const RewindScreen()),

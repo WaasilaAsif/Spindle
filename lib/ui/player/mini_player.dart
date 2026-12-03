@@ -5,6 +5,7 @@ import '../../app/router.dart';
 import '../../player/player_providers.dart';
 import '../../theme/tokens.dart';
 import '../widgets/art_thumb.dart';
+import 'motion.dart';
 
 const kMiniPlayerHeight = 64.0;
 
@@ -148,50 +149,53 @@ class MiniPlayer extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Hero(
                           tag: 'now-playing-art',
-                          child: ArtThumb(
-                            trackUri: uri,
-                            albumSourceId: albumId,
-                            overridePath: override,
-                            size: 44,
-                            label: item.album ?? item.title,
-                            radius: t.radiusSm,
+                          child: SongSwitcher(
+                            songId: item.id,
+                            alignment: Alignment.center,
+                            child: ArtThumb(
+                              trackUri: uri,
+                              albumSourceId: albumId,
+                              overridePath: override,
+                              size: 44,
+                              label: item.album ?? item.title,
+                              radius: t.radiusSm,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.titleMedium?.copyWith(
-                                  fontSize: 14.5,
+                          child: SongSwitcher(
+                            songId: item.id,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.titleMedium?.copyWith(
+                                    fontSize: 14.5,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                item.artist ?? 'Unknown artist',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyMedium?.copyWith(
-                                  fontSize: 12.5,
+                                Text(
+                                  item.artist ?? 'Unknown artist',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodyMedium?.copyWith(
+                                    fontSize: 12.5,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         IconButton(
                           iconSize: 30,
                           onPressed: () =>
                               playing ? handler?.pause() : handler?.play(),
-                          icon: Icon(
-                            playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            semanticLabel: playing ? 'Pause' : 'Play',
-                          ),
+                          icon: PlayPauseIcon(playing: playing),
                         ),
                         IconButton(
                           onPressed: handler?.skipToNext,

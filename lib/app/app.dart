@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/presets.dart';
 import '../ui/player/mini_player.dart';
 import '../theme/theme_builder.dart';
+import '../theme/tokens.dart';
 import 'lifecycle.dart';
 import 'providers.dart';
 import 'router.dart';
@@ -30,7 +31,23 @@ class SpindleApp extends ConsumerWidget {
         themeAnimationDuration: light.motionMedium,
         themeAnimationCurve: light.curve,
         routerConfig: appRouter,
-        builder: (context, child) => PlayerShell(child: child!),
+        builder: (context, child) {
+          Widget app = PlayerShell(child: child!);
+          // Android "Remove animations": zero all Spindle motion tokens.
+          if (MediaQuery.disableAnimationsOf(context)) {
+            final theme = Theme.of(context);
+            app = Theme(
+              data: theme.copyWith(
+                extensions: [
+                  ...theme.extensions.values.where((e) => e is! SpindleTokens),
+                  context.tokens.withoutMotion(),
+                ],
+              ),
+              child: app,
+            );
+          }
+          return app;
+        },
       ),
     );
   }

@@ -81,6 +81,36 @@ class SpindleTokens extends ThemeExtension<SpindleTokens> {
   final String? fontFamily;
   final String? displayFontFamily;
 
+  /// Same tokens with every duration zero — for the system "remove
+  /// animations" setting, so widgets reading motion* need no checks.
+  SpindleTokens withoutMotion() => SpindleTokens(
+    id: id,
+    name: name,
+    brightness: brightness,
+    background: background,
+    surface: surface,
+    surfaceRaised: surfaceRaised,
+    ink: ink,
+    inkMuted: inkMuted,
+    inkFaint: inkFaint,
+    accent: accent,
+    onAccent: onAccent,
+    divider: divider,
+    radiusSm: radiusSm,
+    radiusMd: radiusMd,
+    radiusLg: radiusLg,
+    artRadius: artRadius,
+    rowHeight: rowHeight,
+    motionFast: Duration.zero,
+    motionMedium: Duration.zero,
+    motionSlow: Duration.zero,
+    curve: curve,
+    playerLayout: playerLayout,
+    useArtAccent: useArtAccent,
+    fontFamily: fontFamily,
+    displayFontFamily: displayFontFamily,
+  );
+
   @override
   SpindleTokens copyWith({
     Color? accent,

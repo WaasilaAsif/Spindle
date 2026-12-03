@@ -69,3 +69,14 @@ an empty file named `.nomedia` there (Android's media index then ignores it).
       tiles have round tinted icons; Rewind card is a bold accent gradient with readable text.
 - [ ] Check all of this in Minimal · Light too (text readable, nothing washed out).
 - [ ] Large system font: nothing overflows on Home, mini player or Now Playing.
+
+## 7. Motion polish (M3)
+
+- [ ] Tapping the mini player slides Now Playing **up from the bottom**; closing slides it down.
+- [ ] On Now Playing, a quick **downward swipe** closes it (the seek bar still drags normally).
+- [ ] Play/pause icon pops between states (mini player and Now Playing).
+- [ ] The big play button shrinks slightly while your finger is on it.
+- [ ] Skipping to the next song: cover and title cross-fade with a small upward slide,
+      in both the mini player and Now Playing. No jumping layout.
+- [ ] Phone Settings → Accessibility → **Remove animations** on: Spindle's own animations
+      stop (instant changes), and nothing breaks. Turn it back off afterwards.
