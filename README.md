@@ -141,7 +141,7 @@ All text uses the bundled [Outfit](https://github.com/Outfitio/Outfit-Fonts) fon
 | Wake lock | Stops the phone sleeping mid-song |
 | ~~Internet~~ | **Not requested.** Spindle can't go online. |
 
-Listening history, favourites and stats live in a local database on your phone.
+Listening history, favourites and stats live in a local database on your phone. Full policy: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 </details>
 

@@ -64,6 +64,7 @@ class LibraryIndexer {
       return;
     }
     _running = true;
+    final sw = Stopwatch()..start();
     try {
       var force = forceAll;
       do {
@@ -74,6 +75,9 @@ class LibraryIndexer {
       } while (_rerun);
     } finally {
       _running = false;
+      if (kDebugMode || kProfileMode) {
+        debugPrint('[perf] library-scan ${sw.elapsedMilliseconds}ms');
+      }
     }
   }
 
