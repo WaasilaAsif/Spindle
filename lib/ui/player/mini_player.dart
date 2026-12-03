@@ -44,10 +44,24 @@ class PlayerShell extends ConsumerWidget {
             ),
             // Bars size themselves (no fixed height), so large fonts or a
             // 3-button system nav bar can't make them overflow.
-            if (!hide) ...[
-              if (hasItem) const MiniPlayer(),
-              _TabBar(tab: tab, onTabPage: onTabPage),
-            ],
+            if (!hide)
+              // One coloured block, so no window black shows between or
+              // around the bars. removeTop: the tab bar's SafeArea would
+              // otherwise add the status-bar height above it (the big gap).
+              ColoredBox(
+                color: context.tokens.surface,
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasItem) const MiniPlayer(),
+                      _TabBar(tab: tab, onTabPage: onTabPage),
+                    ],
+                  ),
+                ),
+              ),
           ],
         );
       },
@@ -98,14 +112,28 @@ class _TabBar extends StatelessWidget {
   }
 }
 
-/// Compact now-playing bar, shown above the tab bar.
-class MiniPlayer extends ConsumerWidget {
+/// Compact now-playing bar, shown above the tab bar. Swipe it sideways to
+/// stop playback and clear the queue.
+class MiniPlayer extends ConsumerStatefulWidget {
   const MiniPlayer({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends ConsumerState<MiniPlayer> {
+  /// Song swiped away. Hidden at once: Dismissible must leave the tree
+  /// right after the swipe, before the player has finished stopping.
+  String? _dismissed;
+
+  @override
+  Widget build(BuildContext context) {
     final item = ref.watch(mediaItemProvider).value;
-    if (item == null) return const SizedBox.shrink();
+    if (item == null) {
+      _dismissed = null;
+      return const SizedBox.shrink();
+    }
+    if (item.id == _dismissed) return const SizedBox.shrink();
     final t = context.tokens;
     final text = Theme.of(context).textTheme;
     final handler = ref.watch(audioHandlerProvider).value;
@@ -128,12 +156,17 @@ class MiniPlayer extends ConsumerWidget {
         : null;
     final tint = cover?.primary ?? t.accent;
 
-    // A rounded card floating above the tab bar.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+    // Full-width card sitting on the tab bar, rounded on top.
+    return Dismissible(
+      key: ValueKey('mini-${item.id}'),
+      direction: DismissDirection.horizontal,
+      onDismissed: (_) {
+        setState(() => _dismissed = item.id);
+        handler?.dismiss();
+      },
       child: Material(
         color: Color.lerp(t.surfaceRaised, tint, 0.10),
-        borderRadius: BorderRadius.circular(t.radiusMd),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(t.radiusMd)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => appRouter.push('/player'),

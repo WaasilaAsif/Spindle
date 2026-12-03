@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../app/providers.dart';
 import '../../data/library/indexer.dart';
 import '../../theme/presets.dart';
+import 'greetings.dart';
 import '../../platform/library_api.g.dart';
 import '../../theme/tokens.dart';
 
@@ -51,6 +52,14 @@ class SettingsScreen extends ConsumerWidget {
                   RadioListTile<String>(value: id, title: Text(name)),
               ],
             ),
+          ),
+          ListTile(
+            leading: Icon(Icons.waving_hand_outlined, color: t.inkMuted),
+            title: const Text('Home greetings'),
+            subtitle: const Text(
+              'Write your own for morning, afternoon, evening and night',
+            ),
+            onTap: () => editGreetings(context, ref),
           ),
           section('Library'),
           ListTile(

@@ -183,6 +183,19 @@ class SpindleAudioHandler extends BaseAudioHandler
     await super.stop(); // removes the notification, stops the service
   }
 
+  /// Mini player swiped away: stop and forget this queue (also the saved
+  /// copy, so it isn't restored on the next launch). Hides the mini player.
+  Future<void> dismiss() async {
+    _endSession();
+    cancelSleepTimer();
+    queue.add(const []); // first, so the index listener ignores the clear
+    mediaItem.add(null);
+    await _player.stop();
+    await _player.clearAudioSources();
+    await onSnapshot(QueueSnapshot.empty);
+    await super.stop(); // removes the notification, stops the service
+  }
+
   @override
   Future<void> seek(Duration position) => _player.seek(position);
 

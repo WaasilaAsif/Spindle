@@ -15,14 +15,8 @@ import '../common/format.dart';
 import '../common/insets.dart';
 import '../library/permission_gate.dart';
 import '../library/track_actions.dart';
+import '../settings/greetings.dart';
 import '../widgets/art_thumb.dart';
-
-String _greeting(DateTime now) => switch (now.hour) {
-  < 5 => 'Late night',
-  < 12 => 'Good morning',
-  < 17 => 'Good afternoon',
-  _ => 'Good evening',
-};
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -33,6 +27,7 @@ class HomeScreen extends ConsumerWidget {
     final t = context.tokens;
     final access = ref.watch(libraryPermissionProvider);
     final songs = ref.watch(songsProvider).value;
+    final greetings = ref.watch(greetingsProvider).value ?? const {};
 
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 8, 4),
@@ -43,11 +38,15 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _greeting(DateTime.now()),
-                  style: text.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
+                // Long-press the greeting to change it.
+                GestureDetector(
+                  onLongPress: () => editGreetings(context, ref),
+                  child: Text(
+                    greetingFor(greetings, DateTime.now()),
+                    style: text.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                    ),
                   ),
                 ),
                 if (songs != null) ...[

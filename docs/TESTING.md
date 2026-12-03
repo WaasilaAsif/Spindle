@@ -93,3 +93,14 @@ Settings → Theme → **Night Stream**, then open Now Playing.
 - [ ] Opening from the mini player: the small cover grows into the big one smoothly.
 - [ ] Large system font and a short phone screen: the cover shrinks, nothing overflows.
 - [ ] Switching back to Ink & Rose shows the normal (centred cover) player.
+
+## 9. Bottom bars, swipe to stop, greetings
+
+- [ ] The gap above the tab bar icons is smaller (some space remains).
+- [ ] The mini player spans the full width, sits on the tab bar; no black band around it.
+- [ ] Swipe the mini player left or right: music stops, the notification goes away,
+      the mini player disappears. Reopening the app does **not** bring that queue back.
+- [ ] Playing any song afterwards brings the mini player back.
+- [ ] Settings → Look → **Home greetings**: set your own text for one part of the day,
+      Save → Home shows it at that time. Blank fields keep the default.
+- [ ] Long-press the greeting on Home opens the same editor. **Reset all** restores defaults.
