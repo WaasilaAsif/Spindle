@@ -43,7 +43,13 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_greeting(DateTime.now()), style: text.headlineLarge),
+                Text(
+                  _greeting(DateTime.now()),
+                  style: text.headlineLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                  ),
+                ),
                 if (songs != null) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -157,8 +163,11 @@ class _ContinueCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        playing ? 'NOW PLAYING' : 'CONTINUE LISTENING',
-                        style: text.labelSmall?.copyWith(color: t.accent),
+                        playing ? 'Now playing' : 'Continue listening',
+                        style: text.labelMedium?.copyWith(
+                          color: t.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -249,10 +258,18 @@ class _QuickTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: [
-              Icon(icon, color: t.accent, size: 22),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: t.accent.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: t.accent, size: 20),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -385,37 +402,59 @@ class _RewindCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      // The one loud card on Home: an accent gradient.
       child: Material(
-        color: t.surfaceRaised,
         borderRadius: BorderRadius.circular(t.radiusLg),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => context.push('/rewind'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(Icons.fast_rewind_rounded, color: t.accent, size: 32),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Your Rewind',
-                        style: text.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'Top songs, artists and your listening clock',
-                        style: text.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: t.inkFaint),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                t.accent,
+                // Shift away from the text colour so onAccent stays readable.
+                Color.lerp(
+                  t.accent,
+                  t.onAccent.computeLuminance() < 0.5
+                      ? Colors.white
+                      : Colors.black,
+                  0.22,
+                )!,
               ],
+            ),
+          ),
+          child: InkWell(
+            onTap: () => context.push('/rewind'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(Icons.fast_rewind_rounded, color: t.onAccent, size: 32),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Your Rewind',
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: t.onAccent,
+                          ),
+                        ),
+                        Text(
+                          'Top songs, artists and your listening clock',
+                          style: text.bodyMedium?.copyWith(
+                            color: t.onAccent.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: t.onAccent),
+                ],
+              ),
             ),
           ),
         ),

@@ -54,3 +54,18 @@ an empty file named `.nomedia` there (Android's media index then ignores it).
 - [ ] All text (titles, lists, buttons, dialogs) is in Outfit: rounded letters, a single-storey "a".
 - [ ] With your large system font, nothing new overflows (Home cards, album grid, Now Playing).
 - [ ] Settings → About → **Open-source licences** lists "Outfit font" with its OFL licence.
+
+## 6. Richer Home and player (M3)
+
+- [ ] **Now Playing**: the background fades from a colour taken from the cover; the play
+      button, seek bar, shuffle and repeat use that colour too. Try 3 albums with
+      different covers: each looks different, and the colour blends when the song changes.
+- [ ] A song with no cover falls back to the theme accent (no crash, no grey blob).
+- [ ] The cover has rounded corners and a soft shadow; the album name shows at the top.
+- [ ] **Mini player** is a rounded card above the tab bar, lightly tinted by the cover,
+      with a thin progress line along its bottom.
+- [ ] Opening/closing Now Playing still animates the cover smoothly.
+- [ ] **Home**: greeting in bold; "Now playing" / "Continue listening" label; quick
+      tiles have round tinted icons; Rewind card is a bold accent gradient with readable text.
+- [ ] Check all of this in Minimal · Light too (text readable, nothing washed out).
+- [ ] Large system font: nothing overflows on Home, mini player or Now Playing.

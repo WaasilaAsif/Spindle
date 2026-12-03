@@ -110,89 +110,115 @@ class MiniPlayer extends ConsumerWidget {
     final handler = ref.watch(audioHandlerProvider).value;
     final playing = ref.watch(playbackStateProvider).value?.playing ?? false;
     final total = item.duration?.inMilliseconds ?? 0;
+    final uri = item.extras!['uri'] as String;
+    final albumId = item.extras!['albumSourceId'] as String;
+    final override = item.extras!['art'] as String?;
+    final cover = t.useArtAccent
+        ? ref
+              .watch(
+                artColorsProvider((
+                  uri: uri,
+                  albumSourceId: albumId,
+                  override: override,
+                  brightness: t.brightness,
+                )),
+              )
+              .value
+        : null;
+    final tint = cover?.primary ?? t.accent;
 
-    return Material(
-      color: t.surfaceRaised,
-      child: InkWell(
-        onTap: () => appRouter.push('/player'),
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15, // two text lines must fit in 64 px
-          child: SizedBox(
-            height: kMiniPlayerHeight,
-            child: Column(
-              children: [
-                // Thin progress line; only this rebuilds on position ticks.
-                StreamBuilder<Duration>(
-                  stream: handler?.positionStream,
-                  builder: (context, snap) {
-                    final pos = snap.data?.inMilliseconds ?? 0;
-                    return LinearProgressIndicator(
-                      value: total == 0 ? 0 : (pos / total).clamp(0, 1),
-                      minHeight: 2,
-                      backgroundColor: t.divider,
-                      color: t.accent,
-                    );
-                  },
-                ),
-                Expanded(
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 12),
-                      Hero(
-                        tag: 'now-playing-art',
-                        child: ArtThumb(
-                          trackUri: item.extras!['uri'] as String,
-                          albumSourceId:
-                              item.extras!['albumSourceId'] as String,
-                          overridePath: item.extras!['art'] as String?,
-                          size: 44,
-                          label: item.album ?? item.title,
+    // A rounded card floating above the tab bar.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+      child: Material(
+        color: Color.lerp(t.surfaceRaised, tint, 0.10),
+        borderRadius: BorderRadius.circular(t.radiusMd),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => appRouter.push('/player'),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15, // two text lines must fit in 64 px
+            child: SizedBox(
+              height: kMiniPlayerHeight,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 12),
+                        Hero(
+                          tag: 'now-playing-art',
+                          child: ArtThumb(
+                            trackUri: uri,
+                            albumSourceId: albumId,
+                            overridePath: override,
+                            size: 44,
+                            label: item.album ?? item.title,
+                            radius: t.radiusSm,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(fontSize: 14.5),
-                            ),
-                            Text(
-                              item.artist ?? 'Unknown artist',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodyMedium?.copyWith(fontSize: 12.5),
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.titleMedium?.copyWith(
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                item.artist ?? 'Unknown artist',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyMedium?.copyWith(
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        iconSize: 30,
-                        onPressed: () =>
-                            playing ? handler?.pause() : handler?.play(),
-                        icon: Icon(
-                          playing
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          semanticLabel: playing ? 'Pause' : 'Play',
+                        IconButton(
+                          iconSize: 30,
+                          onPressed: () =>
+                              playing ? handler?.pause() : handler?.play(),
+                          icon: Icon(
+                            playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            semanticLabel: playing ? 'Pause' : 'Play',
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: handler?.skipToNext,
-                        icon: const Icon(
-                          Icons.skip_next_rounded,
-                          semanticLabel: 'Next',
+                        IconButton(
+                          onPressed: handler?.skipToNext,
+                          icon: const Icon(
+                            Icons.skip_next_rounded,
+                            semanticLabel: 'Next',
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
+                        const SizedBox(width: 4),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  // Thin progress line; only this rebuilds on position ticks.
+                  StreamBuilder<Duration>(
+                    stream: handler?.positionStream,
+                    builder: (context, snap) {
+                      final pos = snap.data?.inMilliseconds ?? 0;
+                      return LinearProgressIndicator(
+                        value: total == 0 ? 0 : (pos / total).clamp(0, 1),
+                        minHeight: 2,
+                        backgroundColor: t.divider,
+                        color: tint,
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),

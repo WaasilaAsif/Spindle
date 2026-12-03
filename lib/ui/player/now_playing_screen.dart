@@ -14,7 +14,9 @@ import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
 import 'queue_sheet.dart';
 
-/// Functional player screen. M3 restyles it per theme (PlayerLayout token).
+/// Player screen. With [SpindleTokens.useArtAccent] the background, seek bar
+/// and play button take their colour from the cover, so each album looks
+/// different; otherwise the theme accent is used.
 class NowPlayingScreen extends ConsumerWidget {
   const NowPlayingScreen({super.key});
 
@@ -32,164 +34,232 @@ class NowPlayingScreen extends ConsumerWidget {
     final playing = state?.playing ?? false;
     final shuffle = state?.shuffleMode == AudioServiceShuffleMode.all;
     final repeat = state?.repeatMode ?? AudioServiceRepeatMode.none;
+    final artUri = item.extras!['uri'] as String;
+    final artAlbum = item.extras!['albumSourceId'] as String;
+    final artOverride = item.extras!['art'] as String?;
+    final cover = t.useArtAccent
+        ? ref
+              .watch(
+                artColorsProvider((
+                  uri: artUri,
+                  albumSourceId: artAlbum,
+                  override: artOverride,
+                  brightness: t.brightness,
+                )),
+              )
+              .value
+        : null;
+    final tint = cover?.primary ?? t.accent;
+    final onTint = cover?.onPrimary ?? t.onAccent;
+    final dark = t.brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Close',
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
-          onPressed: () => context.pop(),
+    // AnimatedContainer blends the gradient when the song (and cover) changes.
+    return AnimatedContainer(
+      duration: t.motionSlow,
+      curve: t.curve,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.75],
+          colors: [
+            Color.lerp(t.background, tint, dark ? 0.42 : 0.22)!,
+            t.background,
+          ],
         ),
-        actions: [
-          _FavoriteButton(trackId: item.id),
-          _SleepButton(handler: handler),
-          IconButton(
-            tooltip: 'Queue',
-            icon: const Icon(Icons.queue_music_rounded),
-            onPressed: () => showQueueSheet(context),
-          ),
-        ],
       ),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // Leave room for title (2 lines), artist, seek bar and controls
-            // at the user's font size; the cover takes what is left.
-            final reserved =
-                textLinesHeight(context, [
-                  text.headlineSmall,
-                  text.headlineSmall,
-                  text.titleMedium,
-                  text.labelSmall,
-                ]) +
-                32 + // padding
-                28 + // gaps
-                48 + // slider
-                72 + // controls
-                24; // breathing room
-            final art = (box.maxWidth - 56)
-                .clamp(0.0, box.maxHeight - reserved)
-                .clamp(96.0, double.infinity);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
-              child: Column(
-                children: [
-                  const Spacer(),
-                  Hero(
-                    tag: 'now-playing-art',
-                    child: ArtThumb(
-                      trackUri: item.extras!['uri'] as String,
-                      albumSourceId: item.extras!['albumSourceId'] as String,
-                      overridePath: item.extras!['art'] as String?,
-                      size: art,
-                      label: item.album ?? item.title,
-                      radius: t.radiusMd,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: true,
+          title: (item.album ?? '').isEmpty
+              ? null
+              : Text(
+                  item.album!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge?.copyWith(color: t.inkMuted),
+                ),
+          leading: IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+            onPressed: () => context.pop(),
+          ),
+          actions: [
+            _FavoriteButton(trackId: item.id),
+            _SleepButton(handler: handler),
+            IconButton(
+              tooltip: 'Queue',
+              icon: const Icon(Icons.queue_music_rounded),
+              onPressed: () => showQueueSheet(context),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // Leave room for title (2 lines), artist, seek bar and controls
+              // at the user's font size; the cover takes what is left.
+              final reserved =
+                  textLinesHeight(context, [
+                    text.headlineSmall,
+                    text.headlineSmall,
+                    text.titleMedium,
+                    text.labelSmall,
+                  ]) +
+                  32 + // padding
+                  28 + // gaps
+                  48 + // slider
+                  72 + // controls
+                  24; // breathing room
+              final art = (box.maxWidth - 56)
+                  .clamp(0.0, box.maxHeight - reserved)
+                  .clamp(96.0, double.infinity);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    Hero(
+                      tag: 'now-playing-art',
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(t.radiusLg),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color.lerp(
+                                Colors.black,
+                                tint,
+                                0.35,
+                              )!.withValues(alpha: dark ? 0.55 : 0.3),
+                              blurRadius: 40,
+                              offset: const Offset(0, 18),
+                            ),
+                          ],
+                        ),
+                        child: ArtThumb(
+                          trackUri: artUri,
+                          albumSourceId: artAlbum,
+                          overridePath: artOverride,
+                          size: art,
+                          label: item.album ?? item.title,
+                          radius: t.radiusLg,
+                        ),
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const Spacer(),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.artist ?? 'Unknown artist',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium?.copyWith(
+                              color: t.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _SeekBar(
+                      color: tint,
+                      handler: handler,
+                      total: item.duration ?? Duration.zero,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4,
+                        IconButton(
+                          tooltip: shuffle ? 'Shuffle on' : 'Shuffle off',
+                          isSelected: shuffle,
+                          color: shuffle ? tint : t.inkMuted,
+                          icon: const Icon(Icons.shuffle_rounded),
+                          onPressed: () => handler.setShuffleMode(
+                            shuffle
+                                ? AudioServiceShuffleMode.none
+                                : AudioServiceShuffleMode.all,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.artist ?? 'Unknown artist',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium?.copyWith(color: t.inkMuted),
+                        IconButton(
+                          tooltip: 'Previous',
+                          iconSize: 36,
+                          icon: const Icon(Icons.skip_previous_rounded),
+                          onPressed: handler.skipToPrevious,
+                        ),
+                        SizedBox.square(
+                          dimension: 72,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: tint,
+                              foregroundColor: onTint,
+                              shape: const CircleBorder(),
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: playing ? handler.pause : handler.play,
+                            child: Icon(
+                              playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 40,
+                              semanticLabel: playing ? 'Pause' : 'Play',
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Next',
+                          iconSize: 36,
+                          icon: const Icon(Icons.skip_next_rounded),
+                          onPressed: handler.skipToNext,
+                        ),
+                        IconButton(
+                          tooltip: switch (repeat) {
+                            AudioServiceRepeatMode.one => 'Repeat one',
+                            AudioServiceRepeatMode.none => 'Repeat off',
+                            _ => 'Repeat all',
+                          },
+                          color: repeat == AudioServiceRepeatMode.none
+                              ? t.inkMuted
+                              : tint,
+                          icon: Icon(
+                            repeat == AudioServiceRepeatMode.one
+                                ? Icons.repeat_one_rounded
+                                : Icons.repeat_rounded,
+                          ),
+                          // off → all → one → off
+                          onPressed: () =>
+                              handler.setRepeatMode(switch (repeat) {
+                                AudioServiceRepeatMode.none =>
+                                  AudioServiceRepeatMode.all,
+                                AudioServiceRepeatMode.one =>
+                                  AudioServiceRepeatMode.none,
+                                _ => AudioServiceRepeatMode.one,
+                              }),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  _SeekBar(
-                    handler: handler,
-                    total: item.duration ?? Duration.zero,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        tooltip: shuffle ? 'Shuffle on' : 'Shuffle off',
-                        isSelected: shuffle,
-                        color: shuffle ? t.accent : t.inkMuted,
-                        icon: const Icon(Icons.shuffle_rounded),
-                        onPressed: () => handler.setShuffleMode(
-                          shuffle
-                              ? AudioServiceShuffleMode.none
-                              : AudioServiceShuffleMode.all,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Previous',
-                        iconSize: 36,
-                        icon: const Icon(Icons.skip_previous_rounded),
-                        onPressed: handler.skipToPrevious,
-                      ),
-                      SizedBox.square(
-                        dimension: 72,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            shape: const CircleBorder(),
-                            padding: EdgeInsets.zero,
-                          ),
-                          onPressed: playing ? handler.pause : handler.play,
-                          child: Icon(
-                            playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 40,
-                            semanticLabel: playing ? 'Pause' : 'Play',
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Next',
-                        iconSize: 36,
-                        icon: const Icon(Icons.skip_next_rounded),
-                        onPressed: handler.skipToNext,
-                      ),
-                      IconButton(
-                        tooltip: switch (repeat) {
-                          AudioServiceRepeatMode.one => 'Repeat one',
-                          AudioServiceRepeatMode.none => 'Repeat off',
-                          _ => 'Repeat all',
-                        },
-                        color: repeat == AudioServiceRepeatMode.none
-                            ? t.inkMuted
-                            : t.accent,
-                        icon: Icon(
-                          repeat == AudioServiceRepeatMode.one
-                              ? Icons.repeat_one_rounded
-                              : Icons.repeat_rounded,
-                        ),
-                        // off → all → one → off
-                        onPressed: () => handler.setRepeatMode(switch (repeat) {
-                          AudioServiceRepeatMode.none =>
-                            AudioServiceRepeatMode.all,
-                          AudioServiceRepeatMode.one =>
-                            AudioServiceRepeatMode.none,
-                          _ => AudioServiceRepeatMode.one,
-                        }),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -198,8 +268,13 @@ class NowPlayingScreen extends ConsumerWidget {
 
 /// Slider that follows playback but doesn't fight the finger while dragging.
 class _SeekBar extends StatefulWidget {
-  const _SeekBar({required this.handler, required this.total});
+  const _SeekBar({
+    required this.handler,
+    required this.total,
+    required this.color,
+  });
   final SpindleAudioHandler handler;
+  final Color color;
   final Duration total;
 
   @override
@@ -225,7 +300,10 @@ class _SeekBarState extends State<_SeekBar> {
           children: [
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
+                trackHeight: 4,
+                activeTrackColor: widget.color,
+                thumbColor: widget.color,
+                inactiveTrackColor: context.tokens.ink.withValues(alpha: 0.16),
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                 overlayShape: SliderComponentShape.noOverlay,
               ),
