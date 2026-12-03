@@ -48,3 +48,9 @@ an empty file named `.nomedia` there (Android's media index then ignores it).
 - [ ] Settings → Theme → **Ink & Sky**: blue-grey background, sky-blue accent.
 - [ ] **Match system** with the phone in dark mode shows Ink & Rose.
 - [ ] Text is easy to read on both (lists, mini player, dialogs).
+
+## 5. Outfit font
+
+- [ ] All text (titles, lists, buttons, dialogs) is in Outfit: rounded letters, a single-storey "a".
+- [ ] With your large system font, nothing new overflows (Home cards, album grid, Now Playing).
+- [ ] Settings → About → **Open-source licences** lists "Outfit font" with its OFL licence.

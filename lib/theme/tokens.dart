@@ -77,7 +77,7 @@ class SpindleTokens extends ThemeExtension<SpindleTokens> {
   final Duration motionSlow;
   final Curve curve;
 
-  // Type (null = platform default until bundled fonts land in M3)
+  // Type: bundled font families (null = platform default)
   final String? fontFamily;
   final String? displayFontFamily;
 

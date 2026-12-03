@@ -133,6 +133,12 @@ class SettingsScreen extends ConsumerWidget {
               'Free and open source (GPL-3.0). No ads, no tracking, no internet access.',
             ),
           ),
+          ListTile(
+            title: const Text('Open-source licences'),
+            subtitle: const Text('Libraries and the Outfit font'),
+            onTap: () =>
+                showLicensePage(context: context, applicationName: 'Spindle'),
+          ),
           const SizedBox(height: 32),
         ],
       ),

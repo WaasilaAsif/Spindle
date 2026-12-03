@@ -7,6 +7,7 @@ abstract final class Presets {
   static const _fast = Duration(milliseconds: 140);
   static const _medium = Duration(milliseconds: 260);
   static const _slow = Duration(milliseconds: 420);
+  static const _font = 'Outfit'; // bundled, OFL (assets/fonts)
   static const _curve = Cubic(0.2, 0.0, 0.0, 1.0); // emphasized decelerate
 
   /// Warm paper and ink, one vermilion accent. Quiet, typographic.
@@ -34,6 +35,8 @@ abstract final class Presets {
     curve: _curve,
     playerLayout: PlayerLayout.minimal,
     useArtAccent: true,
+    fontFamily: _font,
+    displayFontFamily: _font,
   );
 
   /// Minimal at night: blue-black ink with a warm rose accent (owner's pick,
@@ -62,6 +65,8 @@ abstract final class Presets {
     curve: _curve,
     playerLayout: PlayerLayout.minimal,
     useArtAccent: true,
+    fontFamily: _font,
+    displayFontFamily: _font,
   );
 
   /// Alternative Minimal dark: deep blue-grey with a clear sky-blue accent.
@@ -89,6 +94,8 @@ abstract final class Presets {
     curve: _curve,
     playerLayout: PlayerLayout.minimal,
     useArtAccent: true,
+    fontFamily: _font,
+    displayFontFamily: _font,
   );
 
   /// Dense, art-forward, near-black with a bright emerald accent.
@@ -116,6 +123,8 @@ abstract final class Presets {
     curve: _curve,
     playerLayout: PlayerLayout.streaming,
     useArtAccent: true,
+    fontFamily: _font,
+    displayFontFamily: _font,
   );
 
   static const all = [minimalLight, minimalDark, inkSky, streamingDark];
