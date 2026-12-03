@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="460" viewBox="0 0 872 460" font-family="sans-serif"><defs><clipPath id="c"><rect width="200" height="420" rx="24"/></clipPath></defs>
+<g transform="translate(0,0)">
+<rect width="200" height="420" rx="24" fill="#F4F1EA" stroke="#80808040"/>
+<rect x="20" y="36" width="160" height="160" rx="14" fill="#D9481C" opacity=".85"/>
+<circle cx="100" cy="116" r="34" fill="#F4F1EA" opacity=".35"/><circle cx="100" cy="116" r="8" fill="#F4F1EA" opacity=".6"/>
+<text x="20" y="226" font-size="15" font-weight="700" fill="#1A1917">Song title</text>
+<text x="20" y="246" font-size="12" fill="#5E5A53">Artist · Album</text>
+<rect x="20" y="266" width="160" height="4" rx="2" fill="#FFFDF8"/><rect x="20" y="266" width="70" height="4" rx="2" fill="#D9481C"/>
+<circle cx="90" cy="268" r="6" fill="#D9481C"/>
+<path d="M52 304 l-12 9 l12 9 z M148 304 l12 9 l-12 9 z" fill="#1A1917"/>
+<circle cx="100" cy="313" r="22" fill="#D9481C"/><path d="M93 303 l17 10 l-17 10 z" fill="#FFFBF5"/>
+<rect clip-path="url(#c)" x="0" y="350" width="200" height="70" rx="0" fill="#ECE8DF"/>
+<rect clip-path="url(#c)" x="0" y="396" width="200" height="24" fill="#ECE8DF"/>
+<rect x="14" y="362" width="28" height="28" rx="6" fill="#D9481C" opacity=".6"/>
+<text x="50" y="374" font-size="11" font-weight="700" fill="#1A1917">Mini player</text>
+<text x="50" y="388" font-size="10" fill="#5E5A53">Swipe to stop</text>
+<text x="100.0" y="448" text-anchor="middle" font-size="15" font-weight="700" fill="#888">Minimal Light</text>
+</g>
+<g transform="translate(224,0)">
+<rect width="200" height="420" rx="24" fill="#101116" stroke="#80808040"/>
+<rect x="20" y="36" width="160" height="160" rx="14" fill="#FF6B8B" opacity=".85"/>
+<circle cx="100" cy="116" r="34" fill="#101116" opacity=".35"/><circle cx="100" cy="116" r="8" fill="#101116" opacity=".6"/>
+<text x="20" y="226" font-size="15" font-weight="700" fill="#F2F2F5">Song title</text>
+<text x="20" y="246" font-size="12" fill="#9A9CAB">Artist · Album</text>
+<rect x="20" y="266" width="160" height="4" rx="2" fill="#1C1E26"/><rect x="20" y="266" width="70" height="4" rx="2" fill="#FF6B8B"/>
+<circle cx="90" cy="268" r="6" fill="#FF6B8B"/>
+<path d="M52 304 l-12 9 l12 9 z M148 304 l12 9 l-12 9 z" fill="#F2F2F5"/>
+<circle cx="100" cy="313" r="22" fill="#FF6B8B"/><path d="M93 303 l17 10 l-17 10 z" fill="#2A0811"/>
+<rect clip-path="url(#c)" x="0" y="350" width="200" height="70" rx="0" fill="#16171E"/>
+<rect clip-path="url(#c)" x="0" y="396" width="200" height="24" fill="#16171E"/>
+<rect x="14" y="362" width="28" height="28" rx="6" fill="#FF6B8B" opacity=".6"/>
+<text x="50" y="374" font-size="11" font-weight="700" fill="#F2F2F5">Mini player</text>
+<text x="50" y="388" font-size="10" fill="#9A9CAB">Swipe to stop</text>
+<text x="100.0" y="448" text-anchor="middle" font-size="15" font-weight="700" fill="#888">Ink &amp; Rose</text>
+</g>
+<g transform="translate(448,0)">
+<rect width="200" height="420" rx="24" fill="#0D1117" stroke="#80808040"/>
+<rect x="20" y="36" width="160" height="160" rx="14" fill="#5AB0FF" opacity=".85"/>
+<circle cx="100" cy="116" r="34" fill="#0D1117" opacity=".35"/><circle cx="100" cy="116" r="8" fill="#0D1117" opacity=".6"/>
+<text x="20" y="226" font-size="15" font-weight="700" fill="#EEF3F8">Song title</text>
+<text x="20" y="246" font-size="12" fill="#93A1B3">Artist · Album</text>
+<rect x="20" y="266" width="160" height="4" rx="2" fill="#19202B"/><rect x="20" y="266" width="70" height="4" rx="2" fill="#5AB0FF"/>
+<circle cx="90" cy="268" r="6" fill="#5AB0FF"/>
+<path d="M52 304 l-12 9 l12 9 z M148 304 l12 9 l-12 9 z" fill="#EEF3F8"/>
+<circle cx="100" cy="313" r="22" fill="#5AB0FF"/><path d="M93 303 l17 10 l-17 10 z" fill="#04172B"/>
+<rect clip-path="url(#c)" x="0" y="350" width="200" height="70" rx="0" fill="#131922"/>
+<rect clip-path="url(#c)" x="0" y="396" width="200" height="24" fill="#131922"/>
+<rect x="14" y="362" width="28" height="28" rx="6" fill="#5AB0FF" opacity=".6"/>
+<text x="50" y="374" font-size="11" font-weight="700" fill="#EEF3F8">Mini player</text>
+<text x="50" y="388" font-size="10" fill="#93A1B3">Swipe to stop</text>
+<text x="100.0" y="448" text-anchor="middle" font-size="15" font-weight="700" fill="#888">Ink &amp; Sky</text>
+</g>
+<g transform="translate(672,0)">
+<rect width="200" height="420" rx="24" fill="#0A0A0C" stroke="#80808040"/>
+<rect x="20" y="36" width="160" height="160" rx="14" fill="#50C878" opacity=".85"/>
+<circle cx="100" cy="116" r="34" fill="#0A0A0C" opacity=".35"/><circle cx="100" cy="116" r="8" fill="#0A0A0C" opacity=".6"/>
+<text x="20" y="226" font-size="15" font-weight="700" fill="#F5F5F7">Song title</text>
+<text x="20" y="246" font-size="12" fill="#A6A6B0">Artist · Album</text>
+<rect x="20" y="266" width="160" height="4" rx="2" fill="#202027"/><rect x="20" y="266" width="70" height="4" rx="2" fill="#50C878"/>
+<circle cx="90" cy="268" r="6" fill="#50C878"/>
+<path d="M52 304 l-12 9 l12 9 z M148 304 l12 9 l-12 9 z" fill="#F5F5F7"/>
+<circle cx="100" cy="313" r="22" fill="#50C878"/><path d="M93 303 l17 10 l-17 10 z" fill="#04170C"/>
+<rect clip-path="url(#c)" x="0" y="350" width="200" height="70" rx="0" fill="#151519"/>
+<rect clip-path="url(#c)" x="0" y="396" width="200" height="24" fill="#151519"/>
+<rect x="14" y="362" width="28" height="28" rx="6" fill="#50C878" opacity=".6"/>
+<text x="50" y="374" font-size="11" font-weight="700" fill="#F5F5F7">Mini player</text>
+<text x="50" y="388" font-size="10" fill="#A6A6B0">Swipe to stop</text>
+<text x="100.0" y="448" text-anchor="middle" font-size="15" font-weight="700" fill="#888">Night Stream</text>
+</g>
+</svg>

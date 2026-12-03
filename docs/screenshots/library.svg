@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="585" viewBox="0 0 270 585">
+<rect x="1" y="1" width="268" height="583" rx="28" fill="#101116" stroke="#2A2C36" stroke-width="2"/>
+<rect x="105" y="14" width="60" height="6" rx="3" fill="#2A2C36"/>
+<circle cx="135" cy="262" r="26" fill="none" stroke="#FF6B8B" stroke-width="2.5"/>
+<path d="M124 262h22M135 251v22" stroke="#FF6B8B" stroke-width="2.5" stroke-linecap="round"/>
+<text x="135" y="320" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#F2F2F5">Library</text>
+<text x="135" y="344" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9A9CAB">screenshot coming soon</text>
+</svg>
