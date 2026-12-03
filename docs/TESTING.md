@@ -41,3 +41,10 @@ an empty file named `.nomedia` there (Android's media index then ignores it).
 - [ ] Edit one song → **Change cover**: only that song changes.
 - [ ] Album edit → **Remove custom cover**: album goes back to its original art.
 - [ ] Edit album name/artist and change the cover in the same save: the cover follows the renamed album.
+
+## 4. Ink & Rose / Ink & Sky themes
+
+- [ ] Settings → Theme → **Ink & Rose**: blue-black background, pink buttons and chips.
+- [ ] Settings → Theme → **Ink & Sky**: blue-grey background, sky-blue accent.
+- [ ] **Match system** with the phone in dark mode shows Ink & Rose.
+- [ ] Text is easy to read on both (lists, mini player, dialogs).

@@ -21,7 +21,7 @@ Early development (phase 1: Android). Working today:
 - [x] Sleep timer
 - [x] Edit song info and covers inside Spindle (album covers kept separate)
 - [x] Rewind: your listening stats, stored only on the phone
-- [x] Themes: Minimal (light/dark) and Night Stream
+- [x] Themes: Minimal Light, Ink & Rose, Ink & Sky and Night Stream
 
 Coming next:
 

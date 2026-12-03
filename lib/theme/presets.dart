@@ -36,20 +36,48 @@ abstract final class Presets {
     useArtAccent: true,
   );
 
-  /// Same voice at night: graphite and bone, warm amber accent.
+  /// Minimal at night: blue-black ink with a warm rose accent (owner's pick,
+  /// replaces graphite + amber). Also the dark half of "match system".
   static const minimalDark = SpindleTokens(
-    id: 'minimal-dark',
-    name: 'Minimal · Dark',
+    id: 'minimal-dark', // id kept so saved settings still resolve
+    name: 'Ink & Rose',
     brightness: Brightness.dark,
-    background: Color(0xFF131211),
-    surface: Color(0xFF1C1A18),
-    surfaceRaised: Color(0xFF25221F),
-    ink: Color(0xFFEDE8DF),
-    inkMuted: Color(0xFFA39D92),
-    inkFaint: Color(0xFF6A655D),
-    accent: Color(0xFFFF7A3D),
-    onAccent: Color(0xFF1A0E06),
-    divider: Color(0x1FEDE8DF),
+    background: Color(0xFF101116),
+    surface: Color(0xFF16171E),
+    surfaceRaised: Color(0xFF1C1E26),
+    ink: Color(0xFFF2F2F5),
+    inkMuted: Color(0xFF9A9CAB),
+    inkFaint: Color(0xFF62646F),
+    accent: Color(0xFFFF6B8B),
+    onAccent: Color(0xFF2A0811),
+    divider: Color(0x1FF2F2F5),
+    radiusSm: 6,
+    radiusMd: 12,
+    radiusLg: 22,
+    artRadius: 6,
+    rowHeight: 64,
+    motionFast: _fast,
+    motionMedium: _medium,
+    motionSlow: _slow,
+    curve: _curve,
+    playerLayout: PlayerLayout.minimal,
+    useArtAccent: true,
+  );
+
+  /// Alternative Minimal dark: deep blue-grey with a clear sky-blue accent.
+  static const inkSky = SpindleTokens(
+    id: 'ink-sky',
+    name: 'Ink & Sky',
+    brightness: Brightness.dark,
+    background: Color(0xFF0D1117),
+    surface: Color(0xFF131922),
+    surfaceRaised: Color(0xFF19202B),
+    ink: Color(0xFFEEF3F8),
+    inkMuted: Color(0xFF93A1B3),
+    inkFaint: Color(0xFF5B6878),
+    accent: Color(0xFF5AB0FF),
+    onAccent: Color(0xFF04172B),
+    divider: Color(0x1FEEF3F8),
     radiusSm: 6,
     radiusMd: 12,
     radiusLg: 22,
@@ -90,7 +118,7 @@ abstract final class Presets {
     useArtAccent: true,
   );
 
-  static const all = [minimalLight, minimalDark, streamingDark];
+  static const all = [minimalLight, minimalDark, inkSky, streamingDark];
 
   /// Pseudo-preset: Minimal, light or dark following the system setting.
   static const followSystemId = 'minimal-system';

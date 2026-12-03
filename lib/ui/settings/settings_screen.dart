@@ -33,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     final themes = <(String, String)>[
-      (Presets.followSystemId, 'Minimal · match system'),
+      (Presets.followSystemId, 'Match system (Light / Ink & Rose)'),
       for (final p in Presets.all) (p.id, p.name),
     ];
 
