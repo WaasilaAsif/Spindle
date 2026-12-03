@@ -22,7 +22,10 @@ class PlayerShell extends ConsumerWidget {
     return ListenableBuilder(
       listenable: appRouter.routerDelegate,
       builder: (context, _) {
-        final path = appRouter.routerDelegate.currentConfiguration.uri.path;
+        // `uri` is the base location; pushed pages (album, player…) are
+        // only visible in the last match.
+        final path =
+            appRouter.routerDelegate.currentConfiguration.last.matchedLocation;
         // Keep the same tree shape when hidden so pages keep their state.
         final hide = path == '/player' || typing;
         final tab = tabIndexFor(path);

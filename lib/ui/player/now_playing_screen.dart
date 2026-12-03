@@ -10,6 +10,7 @@ import '../../player/player_providers.dart';
 import '../../player/spindle_audio_handler.dart';
 import '../../theme/tokens.dart';
 import '../common/format.dart';
+import '../common/insets.dart';
 import '../widgets/art_thumb.dart';
 import 'queue_sheet.dart';
 
@@ -53,7 +54,23 @@ class NowPlayingScreen extends ConsumerWidget {
         top: false,
         child: LayoutBuilder(
           builder: (context, box) {
-            final art = (box.maxWidth - 56).clamp(160.0, box.maxHeight * 0.5);
+            // Leave room for title (2 lines), artist, seek bar and controls
+            // at the user's font size; the cover takes what is left.
+            final reserved =
+                textLinesHeight(context, [
+                  text.headlineSmall,
+                  text.headlineSmall,
+                  text.titleMedium,
+                  text.labelSmall,
+                ]) +
+                32 + // padding
+                28 + // gaps
+                48 + // slider
+                72 + // controls
+                24; // breathing room
+            final art = (box.maxWidth - 56)
+                .clamp(0.0, box.maxHeight - reserved)
+                .clamp(96.0, double.infinity);
             return Padding(
               padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
               child: Column(

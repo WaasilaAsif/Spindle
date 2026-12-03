@@ -212,7 +212,12 @@ class _AlbumsView extends ConsumerWidget {
                 mainAxisSpacing: 20,
                 // Two text lines under the cover; grows with the system font size.
                 mainAxisExtent:
-                    cell + 8 + MediaQuery.textScalerOf(context).scale(46),
+                    cell +
+                    8 +
+                    textLinesHeight(context, [
+                      text.titleMedium?.copyWith(fontSize: 14.5),
+                      text.bodyMedium?.copyWith(fontSize: 12.5),
+                    ]),
               ),
               itemCount: albums.length,
               itemBuilder: (context, i) {
@@ -269,7 +274,7 @@ class _ArtistsView extends ConsumerWidget {
         interactive: true,
         child: ListView.builder(
           key: const PageStorageKey('artists'),
-          itemExtent: 64,
+          itemExtent: _twoLineExtent(context),
           itemCount: artists.length,
           padding: EdgeInsets.only(bottom: bottomInset(context)),
           itemBuilder: (context, i) {
@@ -310,7 +315,7 @@ class _FoldersView extends ConsumerWidget {
         interactive: true,
         child: ListView.builder(
           key: const PageStorageKey('folders'),
-          itemExtent: 64,
+          itemExtent: _twoLineExtent(context),
           itemCount: folders.length,
           padding: EdgeInsets.only(bottom: bottomInset(context)),
           itemBuilder: (context, i) {
@@ -358,7 +363,7 @@ class _GenresView extends ConsumerWidget {
     final entries = genres.entries.toList();
     return ListView.builder(
       key: const PageStorageKey('genres'),
-      itemExtent: 64,
+      itemExtent: _twoLineExtent(context),
       itemCount: entries.length,
       padding: EdgeInsets.only(bottom: bottomInset(context)),
       itemBuilder: (context, i) {
@@ -381,4 +386,16 @@ class _GenresView extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Two-line list row height that grows with the system font size.
+double _twoLineExtent(BuildContext context) {
+  final text = Theme.of(context).textTheme;
+  final h =
+      16 +
+      textLinesHeight(context, [
+        text.titleMedium?.copyWith(fontSize: 15.5),
+        text.bodyMedium?.copyWith(fontSize: 13),
+      ]);
+  return h < 64 ? 64 : h;
 }
