@@ -10,6 +10,7 @@ import '../../theme/tokens.dart';
 import '../common/dialogs.dart';
 import '../common/format.dart';
 import '../common/insets.dart';
+import 'm3u_flows.dart';
 
 const smartIcons = {
   SmartList.favorites: Icons.favorite_rounded,
@@ -63,6 +64,16 @@ class PlaylistsScreen extends ConsumerWidget {
               leading: _IconSquare(icon: Icons.add_rounded, color: t.inkMuted),
               title: const Text('New playlist'),
               onTap: () => createPlaylistFlow(context, ref),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              leading: _IconSquare(
+                icon: Icons.file_open_outlined,
+                color: t.inkMuted,
+              ),
+              title: const Text('Import playlist file'),
+              subtitle: const Text('.m3u or .m3u8 from another app or PC'),
+              onTap: () => importPlaylistFlow(context, ref),
             ),
             for (final p in lists)
               ListTile(

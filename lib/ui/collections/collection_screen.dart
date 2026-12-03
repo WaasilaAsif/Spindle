@@ -12,6 +12,7 @@ import '../common/format.dart';
 import '../common/insets.dart';
 import '../library/track_actions.dart';
 import '../library/track_tile.dart';
+import 'm3u_flows.dart';
 
 /// Shows a user playlist ([playlistId]) or a smart list ([smart]).
 class CollectionScreen extends ConsumerWidget {
@@ -89,16 +90,24 @@ class CollectionScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          if (isPlaylist)
-            PopupMenuButton<String>(
-              onSelected: (v) => v == 'rename'
-                  ? _rename(context, ref, title)
-                  : _delete(context, ref, title),
-              itemBuilder: (_) => const [
+          PopupMenuButton<String>(
+            onSelected: (v) => switch (v) {
+              'rename' => _rename(context, ref, title),
+              'delete' => _delete(context, ref, title),
+              _ => exportPlaylist(context, ref, title, tracks),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'export',
+                enabled: tracks.isNotEmpty,
+                child: const Text('Export as .m3u8'),
+              ),
+              if (isPlaylist) ...const [
                 PopupMenuItem(value: 'rename', child: Text('Rename')),
                 PopupMenuItem(value: 'delete', child: Text('Delete playlist')),
               ],
-            ),
+            ],
+          ),
         ],
       ),
       body: isPlaylist

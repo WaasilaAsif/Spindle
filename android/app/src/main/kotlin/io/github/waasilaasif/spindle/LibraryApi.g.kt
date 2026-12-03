@@ -381,6 +381,7 @@ private open class LibraryApiPigeonCodec : StandardMessageCodec() {
   }
 }
 
+
 /**
  * Implemented in Kotlin. All methods run on a background thread.
  *
@@ -550,6 +551,70 @@ class LibraryFlutterApi(private val binaryMessenger: BinaryMessenger, private va
         } else {
           continuation.resumeWithException(LibraryApiPigeonUtils.createConnectionError(channelName))
         } 
+      }
+    }
+  }
+}
+/**
+ * Opens / saves small text files through the system file picker (Storage
+ * Access Framework): no storage permission needed, the user picks the place.
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface DocumentsHostApi {
+  /** Text of the picked file, or null if the user cancelled. */
+  suspend fun openTextDocument(mimeTypes: List<String>): String?
+  /** Asks where to save [content]; false if the user cancelled. */
+  suspend fun saveTextDocument(fileName: String, mimeType: String, content: String): Boolean
+
+  companion object {
+    /** The codec used by DocumentsHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      LibraryApiPigeonCodec()
+    }
+    /** Sets up an instance of `DocumentsHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: DocumentsHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.DocumentsHostApi.openTextDocument$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mimeTypesArg = args[0] as List<String>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openTextDocument(mimeTypesArg))
+              } catch (exception: Throwable) {
+                LibraryApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.spindle.DocumentsHostApi.saveTextDocument$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val fileNameArg = args[0] as String
+            val mimeTypeArg = args[1] as String
+            val contentArg = args[2] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.saveTextDocument(fileNameArg, mimeTypeArg, contentArg))
+              } catch (exception: Throwable) {
+                LibraryApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
       }
     }
   }

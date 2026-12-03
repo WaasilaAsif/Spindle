@@ -92,3 +92,16 @@ abstract class ArtworkHostApi {
 abstract class LibraryFlutterApi {
   void onMediaStoreChanged();
 }
+
+/// Opens / saves small text files through the system file picker (Storage
+/// Access Framework): no storage permission needed, the user picks the place.
+@HostApi()
+abstract class DocumentsHostApi {
+  /// Text of the picked file, or null if the user cancelled.
+  @async
+  String? openTextDocument(List<String> mimeTypes);
+
+  /// Asks where to save [content]; false if the user cancelled.
+  @async
+  bool saveTextDocument(String fileName, String mimeType, String content);
+}

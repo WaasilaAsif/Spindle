@@ -19,6 +19,7 @@ final databaseProvider = Provider<AppDatabase>(
 
 final libraryApiProvider = Provider((ref) => LibraryHostApi());
 final artworkApiProvider = Provider((ref) => ArtworkHostApi());
+final documentsApiProvider = Provider((ref) => DocumentsHostApi());
 
 final indexerProvider = Provider((ref) {
   return LibraryIndexer(
