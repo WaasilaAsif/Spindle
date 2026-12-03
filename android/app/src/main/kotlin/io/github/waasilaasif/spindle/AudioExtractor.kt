@@ -343,13 +343,9 @@ class AudioExtractor(
     private fun toStereo16(b: ByteBuffer, channels: Int, isFloat: Boolean): ByteArray {
         b.order(ByteOrder.nativeOrder())
         val samples = if (isFloat) b.remaining() / 4 else b.remaining() / 2
-        val read: (Int) -> Float = if (isFloat) {
-            val fb = b.slice().order(ByteOrder.nativeOrder()).asFloatBuffer()
-            { i -> fb.get(i) }
-        } else {
-            val sb = b.slice().order(ByteOrder.nativeOrder()).asShortBuffer()
-            { i -> sb.get(i) / 32768f }
-        }
+        val fb = if (isFloat) b.slice().order(ByteOrder.nativeOrder()).asFloatBuffer() else null
+        val sb = if (isFloat) null else b.slice().order(ByteOrder.nativeOrder()).asShortBuffer()
+        fun read(i: Int): Float = fb?.get(i) ?: (sb!!.get(i) / 32768f)
         val frames = samples / channels
         val outCh = channels.coerceAtMost(2)
         val out = ByteBuffer.allocate(frames * outCh * 2).order(ByteOrder.nativeOrder())
