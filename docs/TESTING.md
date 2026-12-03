@@ -109,3 +109,16 @@ Settings → Theme → **Night Stream**, then open Now Playing.
 
 - [ ] Tapping Home / Library / Search / Playlists: the new tab fades in with a slight
       zoom instead of snapping. Each tab still keeps its scroll position.
+
+## 11. Equalizer (M5)
+
+Open it from Settings → Playback → **Equalizer**, or the wave icon on Now Playing.
+
+- [ ] Before any song has played since launch: "Play a song to adjust the bands".
+- [ ] With a song loaded: one slider per band (usually 5, from ~60 Hz to ~14 kHz).
+- [ ] **Use equalizer** on → pick **Bass boost**: you clearly hear more bass. **Flat** sounds normal.
+- [ ] Try Treble boost, Vocal, Loudness, Warm: each sounds different.
+- [ ] Move a slider: the preset switches to **Custom**, and the change is audible.
+- [ ] **Use equalizer** off: sound returns to normal; sliders are greyed out.
+- [ ] Close and reopen the app, play a song: your equalizer setting is still applied.
+- [ ] Works with Bluetooth headphones as well as the speaker.

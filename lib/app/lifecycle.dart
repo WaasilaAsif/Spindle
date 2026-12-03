@@ -70,6 +70,7 @@ class _LibraryLifecycleState extends ConsumerState<LibraryLifecycle>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _scan();
         ref.read(playerControllerProvider).restoreLastSession();
+        ref.read(eqProvider); // re-apply the saved equalizer
       });
     }
   }

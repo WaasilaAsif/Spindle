@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../domain/library/playlist_logic.dart';
+import '../domain/player/equalizer.dart';
 import '../domain/player/queue_snapshot.dart';
 import '../platform/library_api.g.dart';
 
@@ -51,7 +52,35 @@ class SpindleAudioHandler extends BaseAudioHandler
   Timer? _sleep;
   bool _counted = false;
 
-  final _player = AudioPlayer(maxSkipsOnError: 3);
+  /// System equalizer, attached to the player's audio session. Its bands
+  /// are only known once a song has been loaded (see [eqBands]).
+  final equalizer = AndroidEqualizer();
+
+  late final _player = AudioPlayer(
+    maxSkipsOnError: 3,
+    audioPipeline: AudioPipeline(androidAudioEffects: [equalizer]),
+  );
+  EqState _eq = const EqState();
+
+  /// The device's bands and range; completes after the first song loads.
+  Future<AndroidEqualizerParameters> get eqBands => equalizer.parameters;
+
+  /// Applies [s] now, or as soon as the bands are known.
+  Future<void> applyEq(EqState s) async {
+    _eq = s;
+    await equalizer.setEnabled(s.enabled);
+    final p = await equalizer.parameters;
+    if (!identical(_eq, s)) return; // a newer setting arrived meanwhile
+    final gains = s.gains(
+      [for (final b in p.bands) b.centerFrequency],
+      p.minDecibels,
+      p.maxDecibels,
+    );
+    for (var i = 0; i < p.bands.length; i++) {
+      await p.bands[i].setGain(gains[i]);
+    }
+  }
+
   Timer? _saveTimer;
   Stopwatch? _ttfa; // time-to-first-audio measurement
 

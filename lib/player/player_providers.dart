@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +7,7 @@ import '../app/providers.dart';
 import '../data/db/collections.dart';
 import '../data/db/database.dart';
 import '../domain/player/queue_snapshot.dart';
+import '../domain/player/equalizer.dart';
 import 'spindle_audio_handler.dart';
 
 const _snapshotKey = 'player.snapshot';
@@ -95,3 +98,29 @@ final playbackStateProvider = StreamProvider<PlaybackState>((ref) async* {
 final queueProvider = StreamProvider<List<MediaItem>>((ref) async* {
   yield* (await ref.watch(audioHandlerProvider.future)).queue;
 });
+
+const _eqKey = 'player.equalizer';
+
+/// Equalizer setting: loaded from the DB, saved and applied on every change.
+class EqController extends AsyncNotifier<EqState> {
+  @override
+  Future<EqState> build() async {
+    final s = EqState.fromJson(
+      await ref.read(databaseProvider).getValue(_eqKey),
+    );
+    final handler = await ref.read(audioHandlerProvider.future);
+    unawaited(handler.applyEq(s)); // waits for the first song if needed
+    return s;
+  }
+
+  Future<void> set(EqState s) async {
+    state = AsyncData(s);
+    await ref.read(databaseProvider).setValue(_eqKey, s.toJson());
+    final handler = await ref.read(audioHandlerProvider.future);
+    await handler.applyEq(s);
+  }
+}
+
+final eqProvider = AsyncNotifierProvider<EqController, EqState>(
+  EqController.new,
+);

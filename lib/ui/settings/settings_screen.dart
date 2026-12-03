@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../app/providers.dart';
@@ -126,6 +127,14 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => ref.read(indexerProvider).scan(forceAll: true),
           ),
           section('Playback'),
+          ListTile(
+            leading: Icon(Icons.graphic_eq_rounded, color: t.inkMuted),
+            title: const Text('Equalizer'),
+            subtitle: const Text(
+              'Presets or your own sound, per frequency band',
+            ),
+            onTap: () => context.push('/equalizer'),
+          ),
           ListTile(
             leading: Icon(Icons.battery_saver_outlined, color: t.inkMuted),
             title: const Text('Keep music playing in the background'),
