@@ -138,37 +138,79 @@ class SpindleAudioHandler extends BaseAudioHandler
     }
   }
 
-  /// Called every 200 ms: starts a crossfade when the song is close enough
-  /// to its end and there is a next song.
+  /// Queue index the fader has been loaded for, ahead of the crossfade.
+  int? _preparedFor;
+  bool _preparing = false;
+
+  /// Called every 200 ms: loads the fader a few seconds early, then starts
+  /// the crossfade when the song is close enough to its end.
   Future<void> _checkCrossfade() async {
     if (_sound.crossfadeSec == 0 || _fading || !_player.playing) return;
     final len = _player.duration;
-    if (len == null || _player.loopMode == LoopMode.one || !_player.hasNext) {
+    final i = _player.currentIndex;
+    if (len == null ||
+        i == null ||
+        _player.loopMode == LoopMode.one ||
+        !_player.hasNext) {
       return;
     }
     final fade = crossfadeFor(_sound.crossfadeSec, len);
     final left = len - _player.position;
     if (fade < const Duration(milliseconds: 800)) return;
-    if (left > fade || left < const Duration(milliseconds: 400)) return;
+    if (left < const Duration(milliseconds: 400)) return;
+    // Decoding a file takes a moment; do it before it matters.
+    if (left <= fade + const Duration(seconds: 4) && _preparedFor != i) {
+      await _prepareFader(i, len - fade);
+      return;
+    }
+    if (left > fade || _preparedFor != i) return;
     await _crossfade(fade);
   }
 
-  Future<void> _crossfade(Duration fade) async {
-    final i = _player.currentIndex;
+  Future<void> _prepareFader(int i, Duration at) async {
     final q = queue.value;
-    if (i == null || i >= q.length) return;
+    if (_preparing || i >= q.length) return;
+    _preparing = true;
+    try {
+      await _fader.setVolume(0);
+      await _fader.setAudioSource(_source(q[i]), initialPosition: at);
+      _preparedFor = i;
+    } catch (e) {
+      debugPrint('[spindle] fader prepare failed: $e');
+    } finally {
+      _preparing = false;
+    }
+  }
+
+  /// Hands the end of this song to the (silent, already loaded) fader,
+  /// lines it up with the main player, swaps volumes over 80 ms so any tiny
+  /// offset can't be heard, then moves the main player to the next song and
+  /// fades between the two.
+  Future<void> _crossfade(Duration fade) async {
     _fading = true;
     try {
-      // The fader takes over the rest of this song…
-      await _fader.setAudioSource(
-        _source(q[i]),
-        initialPosition: _player.position,
-      );
-      await _fader.setVolume(1);
-      await _fader.seek(_player.position); // catch up after preparing
+      await _fader.seek(_player.position);
       unawaited(_fader.play());
-      // …while the main player moves on, silent at first.
-      await _player.setVolume(0);
+      await _fader.playerStateStream
+          .firstWhere(
+            (s) => s.playing && s.processingState == ProcessingState.ready,
+          )
+          .timeout(const Duration(seconds: 1));
+      // Still silent: nudge it into line with what's audible now.
+      for (var tries = 0; tries < 2; tries++) {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        if (!_fading) return;
+        final drift = _fader.position - _player.position;
+        if (drift.inMilliseconds.abs() <= 25) break;
+        await _fader.seek(_player.position + const Duration(milliseconds: 40));
+      }
+      if (!_fading) return;
+      // Tiny swap: same audio on both, so this is inaudible.
+      for (var step = 1; step <= 4; step++) {
+        await _fader.setVolume(step / 4);
+        await _player.setVolume(1 - step / 4);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
       await _player.seekToNext();
       if (!_fading) return; // cancelled meanwhile
       final clock = Stopwatch()..start();
@@ -190,7 +232,11 @@ class SpindleAudioHandler extends BaseAudioHandler
   void _cancelFade() {
     _ramp?.cancel();
     _ramp = null;
-    if (!_fading) return;
+    _preparedFor = null; // the loaded tail may no longer be the right one
+    if (!_fading) {
+      _fader.stop();
+      return;
+    }
     _fading = false;
     _player.setVolume(1);
     _fader.stop();
